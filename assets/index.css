@@ -1,0 +1,313 @@
+:root {
+  color-scheme: light;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #242a33;
+  background: #f5faff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --sky: #3799dc;
+  --sky-dark: #217dbd;
+  --ink: #242a33;
+  --muted: #898b90;
+  --line: #e4eff8;
+  --paper: #fff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 87% 2%, rgba(182, 222, 255, .3), transparent 28rem),
+    #f5faff;
+}
+
+button, input { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+.app-shell {
+  width: min(1120px, calc(100% - 64px));
+  margin: 0 auto;
+}
+
+.topbar {
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(231, 220, 209, .8);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: 800 20px/1 "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+
+.brand img { border-radius: 12px; }
+.brand-accent { color: var(--sky-dark); }
+.topbar-actions { display: flex; align-items: center; gap: 18px; }
+
+.sample-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid #dcecf8;
+  border-radius: 999px;
+  background: #f0f8ff;
+  color: #3979a5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sample-badge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sky);
+}
+
+.unit-toggle {
+  min-width: 76px;
+  padding: 9px 12px;
+  border: 1px solid #e1ebf3;
+  border-radius: 10px;
+  background: var(--paper);
+  color: #7a7b80;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+
+.unit-toggle:hover { border-color: #9dccec; color: var(--sky-dark); }
+.unit-toggle[aria-pressed="true"] { border-color: #a8d1ed; background: #edf7ff; color: var(--sky-dark); }
+
+main { padding: 48px 0 28px; }
+
+.welcome-row {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #a5a1a0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+h1, h2, p { margin-top: 0; }
+h1 {
+  margin-bottom: 0;
+  color: var(--ink);
+  font: 700 clamp(28px, 3.4vw, 39px)/1.2 "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: -1.7px;
+}
+
+.mobile-break { display: none; }
+
+.search {
+  width: min(340px, 42%);
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid #e2ebf2;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 16px rgba(80, 56, 38, .025);
+}
+
+.search:focus-within { border-color: #86c3eb; box-shadow: 0 0 0 3px rgba(55, 153, 220, .12); }
+.search svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: #aaa6a3; stroke-width: 1.8; stroke-linecap: round; }
+.search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
+.search input::placeholder { color: #a9a6a4; }
+.search button {
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sky);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s;
+}
+.search button:hover { background: var(--sky-dark); }
+
+.notice {
+  margin: 0 0 18px;
+  color: #9b8c80;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.weather-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: 18px;
+}
+
+.current-card, .details-card, .forecast-card {
+  overflow: hidden;
+  border: 1px solid #e5eef5;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 10px 28px rgba(92, 63, 40, .035);
+}
+
+.current-card {
+  position: relative;
+  min-height: 304px;
+  padding: 26px 30px 20px;
+  border-color: #55a7e0;
+  background: linear-gradient(125deg, #61b7ef 0%, #399cde 54%, #2988ce 100%);
+  color: #fff;
+}
+
+.current-card::after {
+  position: absolute;
+  top: -116px;
+  right: -74px;
+  width: 310px;
+  height: 310px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 27px rgba(255, 255, 255, .045), 0 0 0 56px rgba(255, 255, 255, .04);
+  content: "";
+  pointer-events: none;
+}
+
+.current-heading { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 15px; }
+.eyebrow-light { color: rgba(255, 255, 255, .68); }
+.current-heading h2 { margin: 0 0 5px; font: 700 20px/1.3 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.5px; }
+.current-date { margin-bottom: 0; color: rgba(255, 255, 255, .74); font-size: 12px; }
+.location-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255, 255, 255, .32); border-radius: 12px; background: rgba(255, 255, 255, .12); }
+.location-mark svg { width: 19px; height: 19px; fill: none; stroke: white; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.current-conditions { position: relative; z-index: 1; display: flex; align-items: center; gap: 27px; padding: 23px 0 20px; }
+.temperature { font: 500 82px/.9 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -7px; }
+.temperature .degree { font-size: .68em; vertical-align: 13px; }
+.condition { display: flex; align-items: center; gap: 12px; }
+.sun-icon { width: 54px; height: 54px; fill: #ffe2a3; stroke: #ffe2a3; stroke-width: 5; stroke-linecap: round; }
+.condition div { display: grid; gap: 5px; }
+.condition strong { font-size: 14px; }
+.condition div span { color: rgba(255, 255, 255, .73); font-size: 12px; }
+
+.current-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, .24);
+  color: rgba(255, 255, 255, .9);
+  font-size: 11px;
+}
+
+.current-footer span { display: inline-flex; align-items: center; gap: 7px; }
+.current-footer svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.details-card { min-height: 304px; padding: 25px 26px 17px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.section-heading .eyebrow { margin-bottom: 7px; }
+.section-heading h2 { margin: 0; font: 700 19px/1.3 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.5px; }
+.sparkle { color: #f5c64c; font-size: 27px; line-height: 1; }
+.detail-list { margin-top: 13px; }
+.detail-item { min-height: 48px; display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 9px; border-bottom: 1px solid #f4f0ec; }
+.detail-item:last-child { border-bottom: 0; }
+.detail-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; }
+.detail-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.humidity-icon { background: #eaf6ff; color: #459ad1; }
+.wind-icon { background: #f0f3ff; color: #7180bd; }
+.visibility-icon { background: #edf8f3; color: #5aa783; }
+.sunrise-icon { background: #fff7df; color: #d7a540; }
+.detail-label { color: #85858a; font-size: 12px; }
+.detail-item strong { color: #33343a; font-size: 13px; font-weight: 700; }
+.detail-item small { color: #8d8c8d; font-size: 10px; font-weight: 500; }
+
+.forecast-card { margin-top: 18px; padding: 23px 27px 15px; }
+.forecast-heading { margin-bottom: 17px; }
+.forecast-caption { color: #929096; font-size: 12px; }
+.forecast-caption span { padding-left: 4px; color: var(--sky-dark); font-size: 15px; }
+.hourly-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.hour { display: grid; justify-items: center; gap: 10px; padding: 14px 6px 12px; border-right: 1px solid #f3efeb; }
+.hour:last-child { border-right: 0; }
+.hour-time { color: #96949a; font-size: 10px; font-weight: 600; letter-spacing: .4px; }
+.hour strong { color: #31333a; font: 700 15px "Avenir Next", "Segoe UI", sans-serif; }
+.rain-chance { min-height: 14px; color: #8fa9c6; font-size: 10px; }
+.weather-symbol { width: 37px; height: 37px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.weather-symbol.sunny { color: #f2a23b; fill: #ffd980; }
+.weather-symbol.partly-cloudy { color: #92a4bc; fill: #fff; }
+.forecast-footnote { margin: 9px 0 0; color: #aaa5a1; font-size: 10px; text-align: right; }
+
+footer { display: flex; justify-content: space-between; gap: 15px; padding: 21px 2px 30px; color: #aaa39d; font-size: 11px; }
+.footer-sun { color: #e8b52f; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+:focus-visible { outline: 3px solid #217dbd; outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .app-shell { width: min(100% - 36px, 560px); }
+  .topbar { min-height: 74px; }
+  .brand { gap: 8px; font-size: 18px; }
+  .brand img { width: 36px; height: 36px; }
+  .topbar-actions { gap: 8px; }
+  .sample-badge { gap: 6px; padding: 7px 9px; font-size: 10px; }
+  .unit-toggle { min-width: auto; padding: 8px 9px; font-size: 12px; }
+  main { padding-top: 31px; }
+  .welcome-row { align-items: stretch; flex-direction: column; gap: 19px; }
+  h1 { font-size: 33px; }
+  .mobile-break { display: initial; }
+  .search { width: 100%; }
+  .notice { margin-bottom: 14px; font-size: 11px; }
+  .weather-grid { grid-template-columns: 1fr; gap: 14px; }
+  .current-card { min-height: 282px; padding: 23px 22px 18px; }
+  .current-card::after { top: -134px; right: -121px; }
+  .current-conditions { gap: 21px; padding: 22px 0 19px; }
+  .temperature { font-size: 76px; }
+  .sun-icon { width: 46px; height: 46px; }
+  .current-footer { justify-content: space-between; gap: 9px; font-size: 10px; }
+  .details-card { min-height: auto; padding: 21px 22px 13px; }
+  .detail-list { margin-top: 10px; }
+  .detail-item { min-height: 47px; }
+  .forecast-card { margin-top: 14px; padding: 20px 14px 13px; }
+  .forecast-heading { align-items: flex-start; }
+  .forecast-caption { max-width: 112px; padding-top: 3px; font-size: 10px; text-align: right; }
+  .hourly-list { grid-template-columns: repeat(6, minmax(54px, 1fr)); overflow-x: auto; margin: 0 -7px; }
+  .hour { gap: 9px; padding-inline: 3px; }
+  .hour-time { font-size: 9px; }
+  .weather-symbol { width: 32px; height: 32px; }
+  .forecast-footnote { font-size: 9px; }
+  footer { padding-top: 18px; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .app-shell { width: calc(100% - 28px); }
+  .sample-badge { font-size: 0; }
+  .sample-badge span { width: 8px; height: 8px; }
+  .topbar-actions { gap: 10px; }
+  .current-card { padding-inline: 18px; }
+  .current-heading h2 { font-size: 18px; }
+  .current-date { font-size: 11px; }
+  .current-footer { gap: 8px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}

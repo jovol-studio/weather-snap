@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0179fe">
+  <meta name="description" content="A bright, simple weather dashboard for your day.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Weather Snap">
+  <title>Weather Snap</title>
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="icon" type="image/png" sizes="768x768" href="assets/icons/weather-snap-original.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/index.css">
+  <script defer src="assets/index.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Weather Snap home">
+        <img src="assets/icons/weather-snap-original.png" alt="" width="40" height="40">
+        <span>weather<span class="brand-accent">snap</span></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="sample-badge"><span aria-hidden="true"></span> Sample forecast</span>
+        <button class="unit-toggle" id="unit-toggle" type="button" aria-label="Switch to Fahrenheit">°C <span aria-hidden="true">/</span> °F</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome-row" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">YOUR DAY, AT A GLANCE</p>
+          <h1 id="page-title">A little sunshine<br class="mobile-break"> for your day.</h1>
+        </div>
+        <form class="search" id="city-search" role="search">
+          <label class="visually-hidden" for="city-input">Search for a city</label>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg>
+          <input id="city-input" name="city" type="search" placeholder="Search a city" autocomplete="off">
+          <button type="submit">Search</button>
+        </form>
+      </section>
+
+      <p class="notice" id="app-notice" role="status" aria-live="polite">This starter uses sample weather. Connect a weather service to get live conditions.</p>
+
+      <section class="weather-grid" aria-label="Weather overview">
+        <article class="current-card">
+          <div class="current-heading">
+            <div>
+              <p class="eyebrow eyebrow-light">CURRENT WEATHER</p>
+              <h2 id="current-city">Portland, Oregon</h2>
+              <p class="current-date">Tuesday, June 18 <span aria-hidden="true">·</span> 10:24 AM</p>
+            </div>
+            <span class="location-mark" aria-label="Location">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path><circle cx="12" cy="10" r="2.3"></circle></svg>
+            </span>
+          </div>
+          <div class="current-conditions">
+            <div class="temperature"><span data-celsius="24">24</span><span class="degree">°</span></div>
+            <div class="condition">
+              <svg class="sun-icon" aria-hidden="true" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="19"></circle>
+                <path d="M50 7v12m0 62v12M7 50h12m62 0h12M20 20l9 9m42 42 9 9m0-60-9 9m-42 42-9 9"></path>
+              </svg>
+              <div><strong>Mostly sunny</strong><span>Feels like <span data-celsius="25">25</span>°</span></div>
+            </div>
+          </div>
+          <div class="current-footer">
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18m-6-3 6 3 6-3M5 8c0-2 2-3 4-2m6-2c2-1 4 0 4 2"></path></svg> Light breeze</span>
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M7 8h10M9 16h6"></path></svg> UV index 4</span>
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 19 9a3.5 3.5 0 0 1-.5 7H7Z"></path><path d="m9 18-1 2m5-2-1 2m5-2-1 2"></path></svg> 10% rain</span>
+          </div>
+        </article>
+
+        <article class="details-card">
+          <div class="section-heading">
+            <div><p class="eyebrow">RIGHT NOW</p><h2>Good to know</h2></div>
+            <span class="sparkle" aria-hidden="true">✳</span>
+          </div>
+          <div class="detail-list">
+            <div class="detail-item">
+              <span class="detail-icon humidity-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg></span>
+              <span class="detail-label">Humidity</span><strong>48%</strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon wind-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg></span>
+              <span class="detail-label">Wind</span><strong>8 <small>km/h</small></strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon visibility-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></span>
+              <span class="detail-label">Visibility</span><strong>16 <small>km</small></strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-icon sunrise-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18h18M5 14h14M7 10a5 5 0 0 1 10 0M12 2v3m-8 1 2 2m14-2-2 2"></path></svg></span>
+              <span class="detail-label">Sunset</span><strong>8:42 <small>PM</small></strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="forecast-card" aria-labelledby="hourly-title">
+        <div class="section-heading forecast-heading">
+          <div><p class="eyebrow">THE NEXT FEW HOURS</p><h2 id="hourly-title">Today’s forecast</h2></div>
+          <span class="forecast-caption">A bright afternoon ahead <span aria-hidden="true">↗</span></span>
+        </div>
+        <div class="hourly-list">
+          <div class="hour"><span class="hour-time">NOW</span><svg class="weather-symbol sunny" aria-label="Sunny" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7"></circle><path d="M20 3v5m0 24v5M3 20h5m24 0h5M8 8l4 4m16 16 4 4m0-24-4 4m-16 16-4 4"></path></svg><strong><span data-celsius="24">24</span>°</strong><span class="rain-chance">10%</span></div>
+          <div class="hour"><span class="hour-time">11 AM</span><svg class="weather-symbol sunny" aria-label="Sunny" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7"></circle><path d="M20 3v5m0 24v5M3 20h5m24 0h5M8 8l4 4m16 16 4 4m0-24-4 4m-16 16-4 4"></path></svg><strong><span data-celsius="25">25</span>°</strong><span class="rain-chance">5%</span></div>
+          <div class="hour"><span class="hour-time">12 PM</span><svg class="weather-symbol sunny" aria-label="Sunny" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7"></circle><path d="M20 3v5m0 24v5M3 20h5m24 0h5M8 8l4 4m16 16 4 4m0-24-4 4m-16 16-4 4"></path></svg><strong><span data-celsius="26">26</span>°</strong><span class="rain-chance">5%</span></div>
+          <div class="hour"><span class="hour-time">1 PM</span><svg class="weather-symbol partly-cloudy" aria-label="Partly cloudy" viewBox="0 0 40 40"><circle cx="24" cy="14" r="6"></circle><path d="M24 3v3m-8 0 2 2m14-2-2 2M8 25a6 6 0 0 1 6-6 7 7 0 0 1 13 3 4.5 4.5 0 1 1 0 9H14a6 6 0 0 1-6-6Z"></path></svg><strong><span data-celsius="26">26</span>°</strong><span class="rain-chance">10%</span></div>
+          <div class="hour"><span class="hour-time">2 PM</span><svg class="weather-symbol partly-cloudy" aria-label="Partly cloudy" viewBox="0 0 40 40"><circle cx="24" cy="14" r="6"></circle><path d="M24 3v3m-8 0 2 2m14-2-2 2M8 25a6 6 0 0 1 6-6 7 7 0 0 1 13 3 4.5 4.5 0 1 1 0 9H14a6 6 0 0 1-6-6Z"></path></svg><strong><span data-celsius="25">25</span>°</strong><span class="rain-chance">10%</span></div>
+          <div class="hour"><span class="hour-time">3 PM</span><svg class="weather-symbol sunny" aria-label="Sunny" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7"></circle><path d="M20 3v5m0 24v5M3 20h5m24 0h5M8 8l4 4m16 16 4 4m0-24-4 4m-16 16-4 4"></path></svg><strong><span data-celsius="25">25</span>°</strong><span class="rain-chance">5%</span></div>
+        </div>
+        <p class="forecast-footnote">Forecast values are sample content for this app starter.</p>
+      </section>
+    </main>
+    <footer><span>Made for brighter days <span class="footer-sun" aria-hidden="true">✳</span></span><span>Weather Snap <span aria-hidden="true">·</span> Starter edition</span></footer>
+  </div>
+</body>
+</html>
