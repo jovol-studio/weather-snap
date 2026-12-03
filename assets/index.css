@@ -252,6 +252,7 @@ h1 {
 .hour strong { color: #31333a; font: 700 15px "Avenir Next", "Segoe UI", sans-serif; }
 .rain-chance { min-height: 14px; color: #8fa9c6; font-size: 10px; }
 .weather-symbol { width: 37px; height: 37px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+span.weather-symbol { display: grid; place-items: center; color: #f2a23b; font-size: 25px; line-height: 1; }
 .weather-symbol.sunny { color: #f2a23b; fill: #ffd980; }
 .weather-symbol.partly-cloudy { color: #92a4bc; fill: #fff; }
 .forecast-footnote { margin: 9px 0 0; color: #aaa5a1; font-size: 10px; text-align: right; }
@@ -310,4 +311,12 @@ footer { display: flex; justify-content: space-between; gap: 15px; padding: 21px
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Keep sample and stale readings out of loading/error states. */
+[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: 12px; padding-block: 16px; }
+  .topbar-actions { flex-wrap: wrap; }
 }

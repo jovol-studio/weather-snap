@@ -22,7 +22,8 @@
         <span>weather<span class="brand-accent">snap</span></span>
       </a>
       <div class="topbar-actions">
-        <span class="sample-badge"><span aria-hidden="true"></span> Sample forecast</span>
+        <span class="sample-badge"><span aria-hidden="true"></span> Detecting location</span>
+        <button class="unit-toggle" id="use-location" type="button">Use my location</button>
         <button class="unit-toggle" id="unit-toggle" type="button" aria-label="Switch to Fahrenheit">°C <span aria-hidden="true">/</span> °F</button>
       </div>
     </header>
@@ -41,9 +42,9 @@
         </form>
       </section>
 
-      <p class="notice" id="app-notice" role="status" aria-live="polite">This starter uses sample weather. Connect a weather service to get live conditions.</p>
+      <p class="notice" id="app-notice" role="status" aria-live="polite">Detecting your location...</p>
 
-      <section class="weather-grid" aria-label="Weather overview">
+      <section hidden class="weather-grid" aria-label="Weather overview">
         <article class="current-card">
           <div class="current-heading">
             <div>
@@ -98,7 +99,7 @@
         </article>
       </section>
 
-      <section class="forecast-card" aria-labelledby="hourly-title">
+      <section hidden class="forecast-card" aria-labelledby="hourly-title">
         <div class="section-heading forecast-heading">
           <div><p class="eyebrow">THE NEXT FEW HOURS</p><h2 id="hourly-title">Today’s forecast</h2></div>
           <span class="forecast-caption">A bright afternoon ahead <span aria-hidden="true">↗</span></span>
@@ -111,7 +112,7 @@
           <div class="hour"><span class="hour-time">2 PM</span><svg class="weather-symbol partly-cloudy" aria-label="Partly cloudy" viewBox="0 0 40 40"><circle cx="24" cy="14" r="6"></circle><path d="M24 3v3m-8 0 2 2m14-2-2 2M8 25a6 6 0 0 1 6-6 7 7 0 0 1 13 3 4.5 4.5 0 1 1 0 9H14a6 6 0 0 1-6-6Z"></path></svg><strong><span data-celsius="25">25</span>°</strong><span class="rain-chance">10%</span></div>
           <div class="hour"><span class="hour-time">3 PM</span><svg class="weather-symbol sunny" aria-label="Sunny" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7"></circle><path d="M20 3v5m0 24v5M3 20h5m24 0h5M8 8l4 4m16 16 4 4m0-24-4 4m-16 16-4 4"></path></svg><strong><span data-celsius="25">25</span>°</strong><span class="rain-chance">5%</span></div>
         </div>
-        <p class="forecast-footnote">Forecast values are sample content for this app starter.</p>
+        <p class="forecast-footnote">Loading forecast data...</p>
       </section>
     </main>
     <footer><span>Made for brighter days <span class="footer-sun" aria-hidden="true">✳</span></span><span>Weather Snap <span aria-hidden="true">·</span> Starter edition</span></footer>
