@@ -82,3 +82,18 @@ body {
   .sun-icon { width: 36px; height: 36px; flex-shrink: 0; }
   .current-footer { gap: 9px 16px; }
 }
+
+button, select { font: inherit; }
+.location-mark { cursor: pointer; padding: 0; color: white; }
+.location-mark:hover { background: rgba(255, 255, 255, .24); }
+:focus-visible { outline: 3px solid #123d63; outline-offset: 3px; }
+.location-mark:focus-visible { outline-color: white; }
+#location-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
+#location-dialog::backdrop { background: rgba(15, 35, 55, .45); }
+#location-title { margin: 0 0 24px; font-size: 22px; }
+#location-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+#location-select { width: 100%; min-height: 46px; padding: 10px; border: 1px solid #bccfdf; border-radius: 8px; background: white; color: var(--ink); font-size: 16px; }
+.location-help { margin: 12px 0 24px; color: #526477; font-size: 14px; line-height: 1.5; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.dialog-actions button { min-height: 44px; padding: 10px 16px; border: 1px solid #bccfdf; border-radius: 9px; background: white; color: var(--ink); cursor: pointer; }
+.dialog-actions .primary-button { border-color: #217dbd; background: #217dbd; color: white; }

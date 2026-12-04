@@ -14,6 +14,74 @@ const HONG_KONG = {
   country: "Hong Kong",
 };
 
+const PRESET_LOCATIONS = {
+  sydney: { name: "Sydney", country: "Australia", latitude: -33.8688, longitude: 151.2093 },
+  melbourne: { name: "Melbourne", country: "Australia", latitude: -37.8136, longitude: 144.9631 },
+  brisbane: { name: "Brisbane", country: "Australia", latitude: -27.4698, longitude: 153.0251 },
+  perth: { name: "Perth", country: "Australia", latitude: -31.9505, longitude: 115.8605 },
+  adelaide: { name: "Adelaide", country: "Australia", latitude: -34.9285, longitude: 138.6007 },
+  hongkong: HONG_KONG,
+  singapore: { name: "Singapore", country: "Singapore", latitude: 1.3521, longitude: 103.8198 },
+  london: { name: "London", country: "United Kingdom", latitude: 51.5074, longitude: -0.1278 },
+  newyork: { name: "New York", country: "United States", latitude: 40.7128, longitude: -74.0060 },
+  tokyo: { name: "Tokyo", country: "Japan", latitude: 35.6762, longitude: 139.6503 },
+};
+const SELECTION_KEY = "weather-snap-selection";
+const locationButton = document.querySelector("#location-button");
+const locationDialog = document.querySelector("#location-dialog");
+const locationSelect = document.querySelector("#location-select");
+const locationForm = document.querySelector("#location-form");
+const presetOptions = document.querySelector("#preset-locations");
+let selectedLocation = "current";
+try {
+  const savedSelection = localStorage.getItem(SELECTION_KEY);
+  if (Object.hasOwn(PRESET_LOCATIONS, savedSelection)) selectedLocation = savedSelection;
+} catch { /* Browser storage is optional. */ }
+
+for (const [key, location] of Object.entries(PRESET_LOCATIONS)) {
+  const option = document.createElement("option");
+  option.value = key;
+  option.textContent = locationLabel(location);
+  presetOptions.append(option);
+}
+
+function saveSelection(selection) {
+  selectedLocation = selection;
+  try { localStorage.setItem(SELECTION_KEY, selection); } catch { /* Storage is optional. */ }
+}
+
+locationButton.addEventListener("click", () => {
+  locationSelect.value = selectedLocation;
+  locationDialog.showModal();
+});
+document.querySelector("#location-cancel").addEventListener("click", () => locationDialog.close());
+locationDialog.addEventListener("close", () => locationButton.focus());
+locationForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const selection = locationSelect.value;
+  if (selection !== "current" && !Object.hasOwn(PRESET_LOCATIONS, selection)) return;
+  locationDialog.close();
+  if (selection === "current") {
+    saveSelection("current");
+    await initializeLocation();
+  } else {
+    await selectPreset(selection);
+  }
+});
+
+async function selectPreset(selection) {
+  const location = { ...PRESET_LOCATIONS[selection], source: "preset" };
+  const id = beginRequest(`Loading weather for ${location.name}...`);
+  try {
+    if (await loadWeather(location, id)) {
+      saveSelection(selection);
+      saveLocation(location);
+    }
+  } catch (error) {
+    showError(error, id);
+  }
+}
+
 let requestId = 0;
 const weatherPanels = document.querySelectorAll(".current-conditions, .current-footer");
 
@@ -24,6 +92,7 @@ function setStatus(message) {
 
 function beginRequest(message) {
   requestId += 1;
+  currentDate.textContent = "";
   weatherPanels.forEach((panel) => { panel.hidden = true; });
   setStatus(message);
   return requestId;
@@ -85,9 +154,18 @@ function formatTime(isoTime) {
   return `${hour % 12 || 12}:${minute} ${period}`;
 }
 
+function formatUtcOffset(seconds) {
+  if (!Number.isFinite(seconds)) return "";
+  const minutes = Math.round(Math.abs(seconds) / 60);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return `UTC${seconds < 0 ? "-" : "+"}${hours}${remainder ? `:${String(remainder).padStart(2, "0")}` : ""}`;
+}
+
 function formatDate(isoDate) {
   return new Intl.DateTimeFormat(undefined, {
     weekday: "long",
+    year: "numeric",
     month: "short",
     day: "numeric",
   }).format(new Date(`${isoDate}T12:00:00`));
@@ -166,7 +244,8 @@ async function loadWeather(location, id, explanation = "") {
   temperature.dataset.celsius = current.temperature_2m;
   apparentTemperature.dataset.celsius = current.apparent_temperature;
   conditionName.textContent = weatherDescription(currentCode);
-  currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} · ${formatTime(weather.current.time)}`;
+  const utcOffset = formatUtcOffset(weather.utc_offset_seconds);
+  currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} · ${formatTime(weather.current.time)}${utcOffset ? ` · ${utcOffset}` : ""}`;
   currentFooter.innerHTML =
     `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> Wind ${Math.round(current.wind_speed_10m)} km/h</span>` +
     `<span>UV index ${Math.round(weather.daily.uv_index_max[0])}</span>` +
@@ -216,4 +295,5 @@ async function initializeLocation() {
   }
 }
 
-initializeLocation();
+if (selectedLocation === "current") initializeLocation();
+else selectPreset(selectedLocation);
