@@ -1,20 +1,10 @@
-const unitToggle = document.querySelector("#unit-toggle");
-const searchForm = document.querySelector("#city-search");
-const cityInput = document.querySelector("#city-input");
 const currentCity = document.querySelector("#current-city");
 const notice = document.querySelector("#app-notice");
 const currentDate = document.querySelector(".current-date");
 const temperature = document.querySelector(".temperature [data-celsius]");
 const apparentTemperature = document.querySelector(".condition [data-celsius]");
 const conditionName = document.querySelector(".condition strong");
-const humidity = document.querySelector(".humidity-icon").nextElementSibling.nextElementSibling;
-const wind = document.querySelector(".wind-icon").nextElementSibling.nextElementSibling;
-const visibility = document.querySelector(".visibility-icon").nextElementSibling.nextElementSibling;
-const sunset = document.querySelector(".sunrise-icon").nextElementSibling.nextElementSibling;
 const currentFooter = document.querySelector(".current-footer");
-const forecastCaption = document.querySelector(".forecast-caption");
-const forecastFootnote = document.querySelector(".forecast-footnote");
-const sampleBadge = document.querySelector(".sample-badge");
 
 const LOCATION_KEY = "weather-snap-location";
 const HONG_KONG = {
@@ -24,26 +14,25 @@ const HONG_KONG = {
   country: "Hong Kong",
 };
 
-let unit = "C";
 let requestId = 0;
-const locationButton = document.querySelector("#use-location");
-const weatherPanels = document.querySelectorAll(".weather-grid, .forecast-card");
+const weatherPanels = document.querySelectorAll(".current-conditions, .current-footer");
 
-function setStatus(message, badge) {
+function setStatus(message) {
   notice.textContent = message;
-  sampleBadge.textContent = badge;
+  notice.hidden = !message;
 }
 
 function beginRequest(message) {
   requestId += 1;
   weatherPanels.forEach((panel) => { panel.hidden = true; });
-  setStatus(message, "Loading weather");
+  setStatus(message);
   return requestId;
 }
 
 function showError(error, id) {
   if (id !== requestId) return;
-  setStatus(error.message || "Could not load weather. Please try again.", "Weather unavailable");
+  currentCity.textContent = "Weather unavailable";
+  setStatus(error.message || "Could not load weather. Please try again.");
 }
 
 async function fetchJSON(url, timeout = 12000) {
@@ -69,17 +58,6 @@ async function fetchJSON(url, timeout = 12000) {
 function validLocation(location) {
   return Number.isFinite(location?.latitude) && Math.abs(location.latitude) <= 90 &&
     Number.isFinite(location?.longitude) && Math.abs(location.longitude) <= 180;
-}
-
-function getWeatherIcon(code) {
-  if ([95, 96, 99].includes(code)) return "⛈️";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "🌨️";
-  if (code >= 51 && code <= 82) return "🌧️";
-  if ([45, 48].includes(code)) return "🌫️";
-  if (code === 3) return "☁️";
-  if (code === 2) return "⛅";
-  if (code === 0 || code === 1) return "☀️";
-  return "—";
 }
 
 function weatherDescription(code) {
@@ -118,11 +96,9 @@ function formatDate(isoDate) {
 function renderTemperatures() {
   document.querySelectorAll("[data-celsius]").forEach((element) => {
     const celsius = Number(element.dataset.celsius);
-    const rendered = unit === "C" ? Math.round(celsius) : Math.round((celsius * 9) / 5 + 32);
+    const rendered = Math.round(celsius);
     element.textContent = String(rendered);
   });
-  unitToggle.setAttribute("aria-pressed", String(unit === "F"));
-  unitToggle.setAttribute("aria-label", `Switch to ${unit === "C" ? "Fahrenheit" : "Celsius"}`);
 }
 
 function saveLocation(location) {
@@ -172,17 +148,16 @@ async function loadWeather(location, id, explanation = "") {
   url.search = new URLSearchParams({
     latitude: String(location.latitude),
     longitude: String(location.longitude),
-    current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,cloud_cover,wind_speed_10m,visibility",
-    hourly: "temperature_2m,precipitation_probability,weather_code",
-    daily: "weather_code,sunrise,sunset,uv_index_max",
+    current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+    daily: "uv_index_max",
     timezone: "auto",
-    forecast_days: "2",
+    forecast_days: "1",
   });
 
   const weather = await fetchJSON(url);
   if (id !== requestId) return false;
   if (!weather.current || !Number.isFinite(weather.current.temperature_2m) ||
-      !weather.hourly?.time?.length || !weather.daily?.sunset?.length) {
+      !weather.daily?.uv_index_max?.length) {
     throw new Error("The weather service returned incomplete data. Please try again.");
   }
   currentCity.textContent = locationLabel(location);
@@ -192,87 +167,21 @@ async function loadWeather(location, id, explanation = "") {
   apparentTemperature.dataset.celsius = current.apparent_temperature;
   conditionName.textContent = weatherDescription(currentCode);
   currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} · ${formatTime(weather.current.time)}`;
-  humidity.textContent = `${Math.round(current.relative_humidity_2m)}%`;
-  wind.innerHTML = `${Math.round(current.wind_speed_10m)} <small>km/h</small>`;
-  visibility.innerHTML = current.visibility == null ? "—" : `${Math.round(current.visibility / 1000)} <small>km</small>`;
-  sunset.innerHTML = `${formatTime(weather.daily.sunset[0]).replace(" AM", "").replace(" PM", "")} <small>${formatTime(weather.daily.sunset[0]).match(/AM|PM/)?.[0] || ""}</small>`;
   currentFooter.innerHTML =
     `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> Wind ${Math.round(current.wind_speed_10m)} km/h</span>` +
     `<span>UV index ${Math.round(weather.daily.uv_index_max[0])}</span>` +
     `<span>${Math.round(current.precipitation)} mm rain</span>`;
 
-  const hours = document.querySelectorAll(".hour");
-  const nowIndex = weather.hourly.time.findIndex((time) => time >= weather.current.time.slice(0, 13) + ":00");
-  const startIndex = nowIndex >= 0 ? nowIndex : 0;
-  hours.forEach((hour, index) => {
-    const weatherIndex = startIndex + index;
-    const hourlyTime = weather.hourly.time[weatherIndex];
-    const hourlyTemperature = weather.hourly.temperature_2m[weatherIndex];
-    const hourlyCode = weather.hourly.weather_code[weatherIndex];
-    const precipitation = weather.hourly.precipitation_probability[weatherIndex];
-    hour.querySelector(".hour-time").textContent = index === 0
-      ? "NOW"
-      : formatTime(hourlyTime).replace(":00", "");
-    hour.querySelector(".weather-symbol").outerHTML =
-      `<span class="weather-symbol" aria-label="${weatherDescription(hourlyCode)}">${getWeatherIcon(hourlyCode)}</span>`;
-    hour.querySelector("strong").innerHTML =
-      `<span data-celsius="${hourlyTemperature}">${unit === "C" ? Math.round(hourlyTemperature) : Math.round((hourlyTemperature * 9) / 5 + 32)}</span>°`;
-    hour.querySelector(".rain-chance").textContent = `${Math.round(precipitation)}%`;
-  });
-
-  forecastCaption.innerHTML = `${weatherDescription(weather.daily.weather_code[0])} today <span aria-hidden="true">↗</span>`;
-  forecastFootnote.textContent = "Forecast data from Open-Meteo.";
-  setStatus(`${explanation}Live weather for ${locationLabel(location)}.`, "Live weather");
+  setStatus(explanation);
   renderTemperatures();
   weatherPanels.forEach((panel) => { panel.hidden = false; });
   return true;
 }
 
-unitToggle.addEventListener("click", () => {
-  unit = unit === "C" ? "F" : "C";
-  renderTemperatures();
-});
-
-searchForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const city = cityInput.value.trim();
-  if (!city) {
-    cityInput.focus();
-    return;
-  }
-
-  const id = beginRequest(`Searching for ${city}...`);
-  try {
-    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.search = new URLSearchParams({ name: city, count: "1", language: "en", format: "json" });
-    const data = await fetchJSON(url);
-    if (id !== requestId) return;
-    if (!data.results?.length) throw new Error("City not found");
-    const result = data.results[0];
-    const location = {
-      name: result.name,
-      latitude: result.latitude,
-      longitude: result.longitude,
-      country: result.country,
-      source: "search",
-    };
-    if (await loadWeather(location, id)) saveLocation(location);
-  } catch (error) {
-    if (error.message === "City not found") error.message = `Could not find "${city}". Try another city name.`;
-    showError(error, id);
-  }
-});
-
-async function initializeLocation(forceDetect = false) {
+async function initializeLocation() {
   const id = beginRequest("Detecting your location...");
   const saved = getSavedLocation();
   try {
-    // Older saved entries may be automatic fallbacks, so detect again once.
-    if (!forceDetect && validLocation(saved) && saved.source === "search") {
-      await loadWeather(saved, id);
-      return;
-    }
-
     let location;
     let explanation = "";
     try {
@@ -284,7 +193,7 @@ async function initializeLocation(forceDetect = false) {
       });
       location = { latitude: position.coords.latitude, longitude: position.coords.longitude, source: "detected" };
     } catch (error) {
-      const reason = error.code === 1 ? "Location access was denied. Allow it in your browser or search for a city."
+      const reason = error.code === 1 ? "Location access was denied. Allow it in your browser settings and reload."
         : error.code === 3 ? "Location detection timed out."
         : error.code === 2 ? "Your location is currently unavailable."
         : error.message;
@@ -292,7 +201,7 @@ async function initializeLocation(forceDetect = false) {
       explanation = `${reason} Using ${locationLabel(location)}. `;
     }
     if (id !== requestId) return;
-    setStatus(`${explanation}Loading live weather...`, "Loading weather");
+    setStatus(`${explanation}Loading live weather...`);
     // Fetch the forecast first: city naming must never block weather.
     if (!await loadWeather(location, id, explanation)) return;
     if (location.source === "detected" && !explanation) {
@@ -300,7 +209,6 @@ async function initializeLocation(forceDetect = false) {
       const named = await reverseGeocode(location);
       if (id !== requestId) return;
       currentCity.textContent = locationLabel(named);
-      notice.textContent = `Live weather for ${locationLabel(named)}.`;
       saveLocation(named);
     }
   } catch (error) {
@@ -308,5 +216,4 @@ async function initializeLocation(forceDetect = false) {
   }
 }
 
-locationButton.addEventListener("click", () => initializeLocation(true));
 initializeLocation();
