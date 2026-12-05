@@ -18,6 +18,7 @@
   <script defer src="assets/index.js"></script>
   <script defer src="assets/temperature-styles.js"></script>
   <script defer src="assets/forecast.js"></script>
+  <script defer src="assets/hourly.js"></script>
 </head>
 <body>
   <main class="app-shell" aria-label="Current weather" data-i18n-aria-label="Current weather">
@@ -74,6 +75,17 @@
           </div>
 
         </article>
+    <section id="hourly-section" aria-labelledby="hourly-title" hidden>
+      <h2 id="hourly-title" data-i18n="Hourly weather">Hourly weather</h2>
+      <p id="hourly-location"></p>
+      <p class="hourly-help" data-i18n="Past 3 hours · Current hour · Next 12 hours">Past 3 hours · Current hour · Next 12 hours</p>
+      <p id="hourly-status" role="status"></p>
+      <table id="hourly-table" hidden>
+        <thead><tr><th scope="col" data-i18n="Local time">Local time</th><th scope="col" data-i18n="Hourly conditions">Hourly conditions</th><th scope="col" data-i18n="Temperature">Temperature</th><th scope="col" data-i18n="Hourly details">Hourly details</th></tr></thead>
+        <tbody id="hourly-rows"></tbody>
+      </table>
+      <p class="hourly-help" data-i18n="Past hours are model estimates. Precipitation is the total for the preceding hour, including rain and snow.">Past hours are model estimates. Precipitation is the total for the preceding hour, including rain and snow.</p>
+    </section>
   </main>
   <dialog id="location-dialog" aria-labelledby="location-title">
     <form id="location-form">

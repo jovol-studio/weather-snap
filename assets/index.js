@@ -562,6 +562,7 @@ function setStatus(message) {
 }
 
 function beginRequest(message) {
+  window.renderHourlyWeather?.("loading");
   requestId += 1;
   saveButton.disabled = true;
   currentDate.textContent = "";
@@ -572,6 +573,7 @@ function beginRequest(message) {
 
 function showError(error, id) {
   if (id !== requestId) return;
+  window.renderHourlyWeather?.("error");
   currentCityMessage = "Weather unavailable";
   renderedLocation = null;
   renderedWeather = null;
@@ -785,6 +787,7 @@ async function reverseGeocode(location) {
 }
 
 function renderCurrentWeather() {
+  window.renderHourlyWeather?.();
   if (!renderedLocation || !renderedWeather) return;
   const { current, daily } = renderedWeather;
   currentCity.textContent = locationLabel(renderedLocation);
@@ -814,6 +817,9 @@ async function loadWeather(location, id, explanation = "") {
     daily: "uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_sum",
     timezone: "auto",
     forecast_days: "8",
+    hourly: "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation,uv_index",
+    past_hours: "3",
+    forecast_hours: "13",
   });
 
   const weather = await fetchJSON(url, 12000, "no-store");

@@ -2,6 +2,14 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Hourly weather": "每小時天氣",
+  "Past 3 hours · Current hour · Next 12 hours": "過去三小時 · 目前時段 · 未來十二小時",
+  "Local time": "當地時間", "Hourly conditions": "天氣狀況", "Temperature": "氣溫", "Hourly details": "每小時詳情",
+  "Past hour": "過去", "Current hour": "目前時段", "Forecast": "預報",
+  "Loading hourly weather…": "正在載入每小時天氣…",
+  "Hourly weather unavailable. Refresh to try again.": "暫時無法提供每小時天氣，請更新後再試。",
+  "Some hourly data is unavailable.": "部分時段的天氣資料暫時無法提供。",
+  "Past hours are model estimates. Precipitation is the total for the preceding hour, including rain and snow.": "過去時段為氣象模型估算。降水量為之前一小時的總量，包括雨及雪。",
   "Show seven-day forecast": "查看七天天氣預報",
   "Double-click or double-tap for the forecast": "按兩下查看天氣預報",
   "Next 7 days": "未來七天",
