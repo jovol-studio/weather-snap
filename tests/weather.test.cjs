@@ -20,18 +20,60 @@ function element() {
     querySelector(selector) { if (!children.has(selector)) children.set(selector, element()); return children.get(selector); },
   };
 }
+function memoryPhotoDatabase() {
+  const records = new Map();
+  function request(transaction, operation) {
+    const result = {};
+    queueMicrotask(() => {
+      result.result = operation();
+      result.onsuccess?.();
+      transaction.oncomplete?.();
+    });
+    return result;
+  }
+  return {
+    records,
+    indexedDB: {
+      open() {
+        const opening = {};
+        queueMicrotask(() => {
+          opening.result = {
+            objectStoreNames: { contains() { return true; } },
+            transaction() {
+              const transaction = {};
+              transaction.objectStore = () => ({
+                get(key) { return request(transaction, () => records.get(key)); },
+                put(value, key) { return request(transaction, () => { records.set(key, value); }); },
+                delete(key) { return request(transaction, () => { records.delete(key); }); },
+              });
+              return transaction;
+            },
+            close() {},
+          };
+          opening.onsuccess?.();
+        });
+        return opening;
+      },
+    },
+  };
+}
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#refresh-photo-dialog', '#keep-photo-button', '#clear-photo-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
   const panels = [element(), element()];
-  const requests = [], saved = [];
+  const requests = [], saved = [], alerts = [];
   let detections = 0;
-  const context = vm.createContext({ URL, URLSearchParams, Intl, Date, AbortController, setTimeout, clearTimeout,
-    window: { isSecureContext: options.secure !== false },
+  const context = vm.createContext({ URL: options.URL || URL, URLSearchParams, Intl, Date, AbortController, setTimeout, clearTimeout,
+    Image: options.Image || class { naturalWidth = 100; naturalHeight = 100; async decode() {} },
+    indexedDB: options.indexedDB,
+    window: {
+      isSecureContext: options.secure !== false,
+      alert(message) { alerts.push(message); },
+    },
     document: { createElement: element, querySelector: node, querySelectorAll: (s) => s === '[data-celsius]' ? [node('.temperature [data-celsius]'), node('.condition [data-celsius]')] : panels },
     localStorage: { getItem() { return arguments[0] === "weather-snap-selection" ? options.selection || null : JSON.stringify(options.saved || null); }, setItem(k, v) {
       if (options.storageBlocked) throw new Error('Storage blocked'); if (k === "weather-snap-location") saved.push(JSON.parse(v));
@@ -51,7 +93,7 @@ function app(options = {}) {
   });
   vm.runInContext(fs.readFileSync("assets/export-logo.js", "utf8"), context);
   vm.runInContext(`"use strict";\n${source}`, context);
-  return { node, panels, requests, saved, context, get detections() { return detections; } };
+  return { node, panels, requests, saved, alerts, context, get detections() { return detections; } };
 }
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -264,6 +306,10 @@ test('refresh clears the photo and reloads the selected preset without cached we
     return { ok: true, json: async () => weather };
   };
   await a.node('#refresh-button').listeners.click();
+  assert.equal(a.node('#refresh-photo-dialog').open, true);
+  assert.equal(cache, undefined);
+  await a.node('#clear-photo-button').listeners.click();
+  assert.equal(a.node('#refresh-photo-dialog').open, false);
   assert.equal(cache, 'no-store');
   assert.equal(a.node('#card-photo').hidden, true);
   assert.equal(a.node('#card-photo').src, undefined);
@@ -271,6 +317,24 @@ test('refresh clears the photo and reloads the selected preset without cached we
   assert.equal(a.node('#current-city').textContent, 'Sydney, Australia');
   assert.equal(a.detections, 0);
   assert.equal(a.node('#refresh-button').disabled, false);
+});
+
+test('refresh keeps the photo and saved copy when clearing is declined', async () => {
+  const storage = memoryPhotoDatabase();
+  const a = app({ indexedDB: storage.indexedDB, selection: 'sydney' }); await settle();
+  await loadEditorPhoto(a);
+  const requestsBeforeRefresh = a.requests.length;
+  await a.node('#refresh-button').listeners.click();
+
+  assert.equal(a.node('#refresh-photo-dialog').open, true);
+  assert.equal(a.requests.length, requestsBeforeRefresh);
+  await a.node('#keep-photo-button').listeners.click();
+  assert.equal(a.node('#refresh-photo-dialog').open, false);
+  assert.equal(a.requests.length, requestsBeforeRefresh + 1);
+  assert.equal(a.node('#card-photo').hidden, false);
+  assert.equal(a.node('#card-photo').src, 'blob:editor-photo');
+  assert.equal(a.node('#photo-edit-trigger').hidden, false);
+  assert.equal(storage.records.get('selected').name, 'photo.png');
 });
 
 test('refresh retries current location and rejects a pending photo', async () => {
@@ -291,6 +355,7 @@ test('refresh retries current location and rejects a pending photo', async () =>
   };
   await a.node('#refresh-button').listeners.click();
   finishDecode(); await pending;
+  assert.equal(a.node('#refresh-photo-dialog').open, false);
   assert.equal(maximumAge, 0);
   assert.equal(a.node('#card-photo').hidden, true);
   assert.deepEqual(revoked, ['blob:pending']);
@@ -484,6 +549,30 @@ async function loadEditorPhoto(a) {
   a.node('#image-input').files = [{ name: 'photo.png' }];
   await a.node('#image-input').listeners.change();
 }
+
+test('background photo is restored after reopening and refresh removes its saved copy', async () => {
+  const storage = memoryPhotoDatabase();
+  const a = app({ indexedDB: storage.indexedDB }); await settle();
+  await loadEditorPhoto(a);
+  assert.equal(storage.records.get('selected').name, 'photo.png');
+
+  const b = app({
+    indexedDB: storage.indexedDB,
+    URL: class extends URL {
+      static createObjectURL() { return 'blob:restored-photo'; }
+      static revokeObjectURL() {}
+    },
+  });
+  await settle();
+  assert.equal(b.node('#card-photo').src, 'blob:restored-photo');
+  assert.equal(b.node('#photo-edit-trigger').hidden, false);
+
+  await b.node('#refresh-button').listeners.click();
+  assert.equal(storage.records.has('selected'), false);
+
+  const c = app({ indexedDB: storage.indexedDB }); await settle();
+  assert.equal(c.node('#card-photo').hidden, true);
+});
 
 test('photo framing opens only for a photo and applies, cancels and resets edits', async () => {
   const a = app(); await settle();

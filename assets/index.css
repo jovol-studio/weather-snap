@@ -95,15 +95,21 @@ button, select { font: inherit; }
 .location-mark:hover { background: rgba(255, 255, 255, .24); }
 :focus-visible { outline: 3px solid #123d63; outline-offset: 3px; }
 .location-mark:focus-visible { outline-color: white; }
-#location-dialog, #info-dialog, #save-dialog, #photo-editor { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
-#location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop { background: rgba(15, 35, 55, .45); }
+#location-dialog, #info-dialog, #save-dialog, #photo-editor, #refresh-photo-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
+#location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop, #refresh-photo-dialog::backdrop { background: rgba(15, 35, 55, .45); }
 #location-title, #info-title, #save-title { margin: 0 0 24px; font-size: 22px; }
+#refresh-photo-title { margin: 16px 0 8px; font-size: 22px; }
+#refresh-photo-description { margin: 0 0 24px; color: #526477; font-size: 14px; line-height: 1.6; }
+.refresh-photo-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #e8f3fc; color: #217dbd; }
+.refresh-photo-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #location-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 #location-select { width: 100%; min-height: 46px; padding: 10px; border: 1px solid #bccfdf; border-radius: 8px; background: white; color: var(--ink); font-size: 16px; }
 .location-help { margin: 12px 0 24px; color: #526477; font-size: 14px; line-height: 1.5; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .dialog-actions button { min-height: 44px; padding: 10px 16px; border: 1px solid #bccfdf; border-radius: 9px; background: white; color: var(--ink); cursor: pointer; }
 .dialog-actions .primary-button { border-color: #217dbd; background: #217dbd; color: white; }
+.dialog-actions .danger-button { border-color: #e6aaa5; background: #fff7f6; color: #a83227; font-weight: 600; }
+.dialog-actions .danger-button:hover { background: #ffebe8; }
 
 /* Allow scrolling to the hourly table while keeping horizontal movement disabled. */
 @media (pointer: coarse) {
@@ -114,13 +120,13 @@ button, select { font: inherit; }
     padding: 18px 0;
     touch-action: pan-y;
   }
-  #location-dialog, #info-dialog, #save-dialog, #photo-editor {
+  #location-dialog, #info-dialog, #save-dialog, #photo-editor, #refresh-photo-dialog {
     max-height: calc(100svh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  #location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop { touch-action: none; }
+  #location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop, #refresh-photo-dialog::backdrop { touch-action: none; }
 }
 
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 12px; }

@@ -36,6 +36,112 @@ const weatherCard = document.querySelector(".current-card");
 let photoUrl = null;
 let photoFile = null;
 let photoRequest = 0;
+const PHOTO_DATABASE_NAME = "weather-snap";
+const PHOTO_STORE_NAME = "background-photo";
+const PHOTO_STORAGE_KEY = "selected";
+let photoStorageQueue = Promise.resolve();
+
+function openPhotoDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(PHOTO_DATABASE_NAME, 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(PHOTO_STORE_NAME)) database.createObjectStore(PHOTO_STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open photo storage."));
+  });
+}
+
+function runPhotoTransaction(mode, operation) {
+  return new Promise((resolve, reject) => {
+    let database;
+    let transaction;
+    let result;
+    let settled = false;
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      database?.close();
+      reject(error || new Error("Could not update photo storage."));
+    };
+    openPhotoDatabase().then(openedDatabase => {
+      database = openedDatabase;
+      try {
+        transaction = database.transaction(PHOTO_STORE_NAME, mode);
+        const request = operation(transaction.objectStore(PHOTO_STORE_NAME));
+        if (request) {
+          request.onsuccess = () => { result = request.result; };
+          request.onerror = () => fail(request.error);
+        }
+        transaction.oncomplete = () => {
+          if (settled) return;
+          settled = true;
+          database.close();
+          resolve(result);
+        };
+        transaction.onerror = () => fail(transaction.error);
+        transaction.onabort = () => fail(transaction.error);
+      } catch (error) {
+        fail(error);
+      }
+    }).catch(fail);
+  });
+}
+
+function queuePhotoStorage(operation) {
+  const task = photoStorageQueue.then(operation);
+  photoStorageQueue = task.catch(() => {});
+  return task;
+}
+
+function readPersistedPhoto() {
+  return queuePhotoStorage(() => runPhotoTransaction("readonly", store => store.get(PHOTO_STORAGE_KEY)));
+}
+
+function persistPhoto(file) {
+  return queuePhotoStorage(() => runPhotoTransaction("readwrite", store => store.put(file, PHOTO_STORAGE_KEY)));
+}
+
+function removePersistedPhoto() {
+  return queuePhotoStorage(() => runPhotoTransaction("readwrite", store => store.delete(PHOTO_STORAGE_KEY)));
+}
+
+function displayPhoto(file, url, preview) {
+  const previousUrl = photoUrl;
+  cardPhoto.src = url;
+  cardPhoto.hidden = false;
+  weatherCard.classList.add("has-photo");
+  photoUrl = url;
+  photoFile = file;
+  photoDimensions = { width: preview.naturalWidth, height: preview.naturalHeight };
+  photoFraming = { zoom: 1, x: .5, y: .5 };
+  applyPhotoFraming(cardPhoto, photoFraming);
+  photoEditTrigger.hidden = false;
+  if (previousUrl && previousUrl !== url) URL.revokeObjectURL(previousUrl);
+}
+
+async function restorePersistedPhoto() {
+  if (typeof indexedDB === "undefined") return;
+  const id = photoRequest;
+  let url = null;
+  try {
+    const file = await readPersistedPhoto();
+    if (!file || id !== photoRequest) return;
+    url = URL.createObjectURL(file);
+    const preview = new Image();
+    preview.src = url;
+    await preview.decode();
+    if (id !== photoRequest) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+    displayPhoto(file, url, preview);
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    if (id === photoRequest) window.alert(translate("Could not restore your saved photo. Please choose it again."));
+  }
+}
 
 const photoEditor = document.querySelector("#photo-editor");
 const photoEditTrigger = document.querySelector("#photo-edit-trigger");
@@ -151,17 +257,18 @@ imageInput.addEventListener("change", async () => {
       URL.revokeObjectURL(nextUrl);
       return;
     }
-    const previousUrl = photoUrl;
-    cardPhoto.src = nextUrl;
-    cardPhoto.hidden = false;
-    weatherCard.classList.add("has-photo");
-    photoUrl = nextUrl;
-    photoFile = file;
-    photoDimensions = { width: preview.naturalWidth, height: preview.naturalHeight };
-    photoFraming = { zoom: 1, x: .5, y: .5 };
-    applyPhotoFraming(cardPhoto, photoFraming);
-    photoEditTrigger.hidden = false;
-    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    let persistenceError = false;
+    try {
+      await persistPhoto(file);
+    } catch {
+      persistenceError = true;
+    }
+    if (id !== photoRequest) {
+      URL.revokeObjectURL(nextUrl);
+      return;
+    }
+    displayPhoto(file, nextUrl, preview);
+    if (persistenceError) window.alert(translate("Could not save this photo for next time."));
   } catch {
     URL.revokeObjectURL(nextUrl);
     if (id === photoRequest) window.alert(translate("Could not open this image. Please choose a JPG, PNG or another supported image."));
@@ -171,24 +278,37 @@ imageInput.addEventListener("change", async () => {
 });
 
 const refreshButton = document.querySelector("#refresh-button");
+const refreshPhotoDialog = document.querySelector("#refresh-photo-dialog");
+const keepPhotoButton = document.querySelector("#keep-photo-button");
+const clearPhotoButton = document.querySelector("#clear-photo-button");
 let refreshing = false;
-refreshButton.addEventListener("click", async () => {
+
+async function refreshWeather(clearPhoto) {
   if (refreshing || savingCard) return;
   refreshing = true;
   refreshButton.disabled = true;
   refreshButton.setAttribute("aria-busy", "true");
   // Invalidate any photo still being decoded so it cannot reappear later.
   photoRequest += 1;
-  cardPhoto.hidden = true;
-  photoEditTrigger.hidden = true;
-  photoFraming = { zoom: 1, x: .5, y: .5 };
-  applyPhotoFraming(cardPhoto, photoFraming);
-  cardPhoto.removeAttribute("src");
-  weatherCard.classList.remove("has-photo");
   imageInput.value = "";
-  if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoUrl = null;
-  photoFile = null;
+  if (clearPhoto) {
+    cardPhoto.hidden = true;
+    photoEditTrigger.hidden = true;
+    photoFraming = { zoom: 1, x: .5, y: .5 };
+    applyPhotoFraming(cardPhoto, photoFraming);
+    cardPhoto.removeAttribute("src");
+    weatherCard.classList.remove("has-photo");
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = null;
+    photoFile = null;
+  }
+  if (clearPhoto && typeof indexedDB !== "undefined") {
+    try {
+      await removePersistedPhoto();
+    } catch {
+      window.alert(translate("Could not clear the saved photo. It may return next time."));
+    }
+  }
   try {
     if (selectedLocation === "current") await initializeLocation(true);
     else await selectPreset(selectedLocation);
@@ -197,6 +317,29 @@ refreshButton.addEventListener("click", async () => {
     refreshButton.disabled = savingCard;
     refreshButton.setAttribute("aria-busy", "false");
   }
+}
+
+refreshPhotoDialog.addEventListener("close", () => refreshButton.focus());
+keepPhotoButton.addEventListener("click", async () => {
+  refreshPhotoDialog.close();
+  await refreshWeather(false);
+});
+clearPhotoButton.addEventListener("click", async () => {
+  refreshPhotoDialog.close();
+  await refreshWeather(true);
+});
+refreshPhotoDialog.addEventListener("cancel", async event => {
+  event.preventDefault();
+  refreshPhotoDialog.close();
+  await refreshWeather(false);
+});
+refreshButton.addEventListener("click", async () => {
+  if (refreshing || savingCard) return;
+  if (!cardPhoto.hidden) {
+    refreshPhotoDialog.showModal();
+    return;
+  }
+  await refreshWeather(true);
 });
 
 const saveButton = document.querySelector("#save-button");
@@ -885,5 +1028,6 @@ async function initializeLocation(refresh = false) {
   }
 }
 
+restorePersistedPhoto();
 if (selectedLocation === "current") initializeLocation();
 else selectPreset(selectedLocation);
