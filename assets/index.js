@@ -21,6 +21,105 @@ let photoUrl = null;
 let photoFile = null;
 let photoRequest = 0;
 
+const photoEditor = document.querySelector("#photo-editor");
+const photoEditTrigger = document.querySelector("#photo-edit-trigger");
+const photoFrame = document.querySelector("#photo-frame");
+const photoEditorImage = document.querySelector("#photo-editor-image");
+const photoZoom = document.querySelector("#photo-zoom");
+const photoZoomValue = document.querySelector("#photo-zoom-value");
+let photoFraming = { zoom: 1, x: .5, y: .5 };
+let draftFraming = { ...photoFraming };
+let photoDimensions = { width: 1, height: 1 };
+let photoDrag = null;
+let lastPhotoTap = null;
+
+function applyPhotoFraming(image, framing) {
+  const position = `${framing.x * 100}% ${framing.y * 100}%`;
+  image.style.objectPosition = position;
+  image.style.transformOrigin = position;
+  image.style.transform = `scale(${framing.zoom})`;
+}
+
+function renderPhotoDraft() {
+  applyPhotoFraming(photoEditorImage, draftFraming);
+  photoZoom.value = String(draftFraming.zoom);
+  photoZoomValue.textContent = `${Math.round(draftFraming.zoom * 100)}%`;
+}
+
+function openPhotoEditor() {
+  if (!photoUrl || savingCard || photoEditor.open) return;
+  draftFraming = { ...photoFraming };
+  photoEditorImage.src = photoUrl;
+  renderPhotoDraft();
+  photoEditor.showModal();
+}
+
+photoEditTrigger.addEventListener("dblclick", openPhotoEditor);
+photoEditTrigger.addEventListener("click", event => {
+  if (event.detail === 0) openPhotoEditor(); // Keyboard and assistive activation.
+});
+photoEditTrigger.addEventListener("pointerup", event => {
+  if (event.pointerType === "mouse") return;
+  const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+  if (lastPhotoTap && tap.time - lastPhotoTap.time < 350 &&
+      Math.hypot(tap.x - lastPhotoTap.x, tap.y - lastPhotoTap.y) < 24) {
+    lastPhotoTap = null;
+    openPhotoEditor();
+  } else lastPhotoTap = tap;
+});
+
+photoZoom.addEventListener("input", () => {
+  draftFraming.zoom = Math.max(1, Math.min(4, Number(photoZoom.value)));
+  renderPhotoDraft();
+});
+photoFrame.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || photoDrag) return;
+  photoDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  photoFrame.setPointerCapture(event.pointerId);
+});
+photoFrame.addEventListener("pointermove", event => {
+  if (!photoDrag || photoDrag.id !== event.pointerId) return;
+  const box = photoFrame.getBoundingClientRect();
+  const scale = Math.max(box.width / photoDimensions.width, box.height / photoDimensions.height) * draftFraming.zoom;
+  const overflowX = photoDimensions.width * scale - box.width;
+  const overflowY = photoDimensions.height * scale - box.height;
+  const clamp = value => Math.max(0, Math.min(1, value));
+  if (overflowX > 0) draftFraming.x = clamp(draftFraming.x - (event.clientX - photoDrag.x) / overflowX);
+  if (overflowY > 0) draftFraming.y = clamp(draftFraming.y - (event.clientY - photoDrag.y) / overflowY);
+  photoDrag.x = event.clientX;
+  photoDrag.y = event.clientY;
+  renderPhotoDraft();
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  photoFrame.addEventListener(type, event => {
+    if (photoDrag?.id === event.pointerId) photoDrag = null;
+  });
+}
+photoFrame.addEventListener("keydown", event => {
+  const movement = { ArrowLeft: [.05, 0], ArrowRight: [-.05, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[event.key];
+  if (!movement) return;
+  event.preventDefault();
+  draftFraming.x = Math.max(0, Math.min(1, draftFraming.x + movement[0]));
+  draftFraming.y = Math.max(0, Math.min(1, draftFraming.y + movement[1]));
+  renderPhotoDraft();
+});
+document.querySelector("#photo-reset").addEventListener("click", () => {
+  draftFraming = { zoom: 1, x: .5, y: .5 };
+  renderPhotoDraft();
+});
+document.querySelector("#photo-cancel").addEventListener("click", () => photoEditor.close());
+document.querySelector("#photo-apply").addEventListener("click", () => {
+  photoFraming = { ...draftFraming };
+  applyPhotoFraming(cardPhoto, photoFraming);
+  photoEditor.close();
+});
+photoEditor.addEventListener("close", () => {
+  photoDrag = null;
+  lastPhotoTap = null;
+  photoEditorImage.removeAttribute("src");
+  photoEditTrigger.focus();
+});
+
 imageButton.addEventListener("click", () => imageInput.click());
 imageInput.addEventListener("change", async () => {
   const file = imageInput.files?.[0];
@@ -41,6 +140,10 @@ imageInput.addEventListener("change", async () => {
     weatherCard.classList.add("has-photo");
     photoUrl = nextUrl;
     photoFile = file;
+    photoDimensions = { width: preview.naturalWidth, height: preview.naturalHeight };
+    photoFraming = { zoom: 1, x: .5, y: .5 };
+    applyPhotoFraming(cardPhoto, photoFraming);
+    photoEditTrigger.hidden = false;
     if (previousUrl) URL.revokeObjectURL(previousUrl);
   } catch {
     URL.revokeObjectURL(nextUrl);
@@ -60,6 +163,9 @@ refreshButton.addEventListener("click", async () => {
   // Invalidate any photo still being decoded so it cannot reappear later.
   photoRequest += 1;
   cardPhoto.hidden = true;
+  photoEditTrigger.hidden = true;
+  photoFraming = { zoom: 1, x: .5, y: .5 };
+  applyPhotoFraming(cardPhoto, photoFraming);
   cardPhoto.removeAttribute("src");
   weatherCard.classList.remove("has-photo");
   imageInput.value = "";
@@ -206,16 +312,17 @@ saveButton.addEventListener("click", async () => {
           // CSS backgrounds are downsampled to screen pixels by html2canvas before
           // scaling. Keep an <img> so its full-resolution pixels are drawn directly.
           // Explicit dimensions reproduce object-fit: cover, which it doesn't support.
+          photo.style.transform = "none";
           const box = photo.getBoundingClientRect();
           photo.src = exportPhoto;
           await photo.decode();
           if (!photo.naturalWidth || !photo.naturalHeight) throw new Error("Could not read photo dimensions.");
-          const coverScale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight);
+          const coverScale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight) * photoFraming.zoom;
           const width = photo.naturalWidth * coverScale;
           const height = photo.naturalHeight * coverScale;
           Object.assign(photo.style, {
             width: `${width}px`, height: `${height}px`,
-            left: `${(box.width - width) / 2}px`, top: `${(box.height - height) / 2}px`,
+            left: `${(box.width - width) * photoFraming.x}px`, top: `${(box.height - height) * photoFraming.y}px`,
             right: "auto", bottom: "auto", maxWidth: "none", objectFit: "fill",
           });
         }

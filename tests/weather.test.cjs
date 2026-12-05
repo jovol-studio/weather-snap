@@ -12,7 +12,7 @@ const weather = {
 };
 function element() {
   const children = new Map();
-  return { textContent: '', innerHTML: '', dataset: {}, hidden: true, value: '', listeners: {},
+  return { textContent: '', innerHTML: '', dataset: {}, style: {}, hidden: true, value: '', listeners: {},
     classList: { add() {}, remove() {} }, click() { this.clicked = true; }, open: false, childNodes: [], append(...nodes) { this.childNodes.push(...nodes); }, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
     getBoundingClientRect() { return { width: 404, height: 404 }; },
     removeAttribute(name) { delete this[name]; }, setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
@@ -22,7 +22,7 @@ function element() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -412,7 +412,7 @@ test('export logo is embedded PNG data matching the app icon', async () => {
   assert.deepEqual(png, fs.readFileSync('assets/icons/android-chrome-192x192.png'));
 });
 
-for (const orientation of ['none', 'landscape', 'portrait', 'square']) {
+for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed']) {
   const withPhoto = orientation !== 'none';
   test(`export preserves embedded photo resolution and crop (${orientation})`, async () => {
     const a = app(); await settle();
@@ -438,6 +438,7 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square']) {
         }
       };
     }
+    if (orientation === 'framed') vm.runInContext('photoFraming = { zoom: 2, x: .25, y: .75 }', a.context);
     let exportFinished = false;
     a.context.window.html2canvas = async (card, options) => {
       const actions = { replaceChildren(brand) { this.brand = brand; } };
@@ -458,10 +459,10 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square']) {
       if (withPhoto) {
         assert.equal(photo.src, photoData);
         assert.equal(photo.naturalWidth, orientation === 'portrait' ? 2000 : 4000);
-        assert.equal(photo.style.width, orientation === 'landscape' ? '808px' : '404px');
-        assert.equal(photo.style.height, orientation === 'portrait' ? '808px' : '404px');
-        assert.equal(photo.style.left, orientation === 'landscape' ? '-202px' : '0px');
-        assert.equal(photo.style.top, orientation === 'portrait' ? '-202px' : '0px');
+        assert.equal(photo.style.width, ['landscape', 'framed'].includes(orientation) ? '808px' : '404px');
+        assert.equal(photo.style.height, ['portrait', 'framed'].includes(orientation) ? '808px' : '404px');
+        assert.equal(photo.style.left, orientation === 'framed' ? '-101px' : orientation === 'landscape' ? '-202px' : '0px');
+        assert.equal(photo.style.top, orientation === 'framed' ? '-303px' : orientation === 'portrait' ? '-202px' : '0px');
         assert.equal(photo.style.backgroundImage, undefined);
       }
       return { toBlob(callback) { exportFinished = true; callback({}); } };
@@ -470,3 +471,62 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square']) {
     assert.equal(exportFinished, true);
   });
 }
+
+async function loadEditorPhoto(a) {
+  a.context.Image = class { naturalWidth = 4000; naturalHeight = 2000; async decode() {} };
+  a.context.URL = class extends URL {
+    static createObjectURL() { return 'blob:editor-photo'; }
+    static revokeObjectURL() {}
+  };
+  a.node('#image-input').files = [{ name: 'photo.png' }];
+  await a.node('#image-input').listeners.change();
+}
+
+test('photo framing opens only for a photo and applies, cancels and resets edits', async () => {
+  const a = app(); await settle();
+  a.node('#photo-edit-trigger').listeners.dblclick();
+  assert.equal(a.node('#photo-editor').open, false);
+  await loadEditorPhoto(a);
+  assert.equal(a.node('#photo-edit-trigger').hidden, false);
+  a.node('#photo-edit-trigger').listeners.dblclick();
+  assert.equal(a.node('#photo-editor').open, true);
+  a.node('#photo-zoom').value = '2';
+  a.node('#photo-zoom').listeners.input();
+  assert.equal(a.node('#photo-editor-image').style.transform, 'scale(2)');
+  assert.equal(a.node('#card-photo').style.transform, 'scale(1)');
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('#card-photo').style.transform, 'scale(2)');
+  assert.equal(a.node('#photo-editor').open, false);
+  a.node('#photo-edit-trigger').listeners.dblclick();
+  a.node('#photo-reset').listeners.click();
+  a.node('#photo-cancel').listeners.click();
+  assert.equal(a.node('#card-photo').style.transform, 'scale(2)');
+  a.node('#photo-edit-trigger').listeners.dblclick();
+  assert.equal(a.node('#photo-zoom').value, '2');
+  a.node('#photo-reset').listeners.click();
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('#card-photo').style.transform, 'scale(1)');
+  assert.equal(a.node('#card-photo').style.objectPosition, '50% 50%');
+});
+
+test('mobile double tap opens framing; dragging clamps the photo to the frame', async () => {
+  const a = app(); await settle(); await loadEditorPhoto(a);
+  const trigger = a.node('#photo-edit-trigger');
+  trigger.listeners.pointerup({ pointerType: 'touch', timeStamp: 1000, clientX: 100, clientY: 100 });
+  assert.equal(a.node('#photo-editor').open, false);
+  trigger.listeners.pointerup({ pointerType: 'touch', timeStamp: 1200, clientX: 103, clientY: 102 });
+  assert.equal(a.node('#photo-editor').open, true);
+  const frame = a.node('#photo-frame');
+  frame.setPointerCapture = () => {};
+  frame.listeners.pointerdown({ button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+  frame.listeners.pointermove({ pointerId: 1, clientX: 1000, clientY: 1000 });
+  assert.equal(a.node('#photo-editor-image').style.objectPosition, '0% 50%');
+  frame.listeners.pointermove({ pointerId: 1, clientX: -1000, clientY: -1000 });
+  assert.equal(a.node('#photo-editor-image').style.objectPosition, '100% 50%');
+  frame.listeners.pointerup({ pointerId: 1 });
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('#card-photo').style.objectPosition, '100% 50%');
+  await a.node('#refresh-button').listeners.click();
+  assert.equal(trigger.hidden, true);
+  assert.equal(a.node('#card-photo').style.objectPosition, '50% 50%');
+});

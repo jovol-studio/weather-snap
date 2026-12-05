@@ -94,8 +94,8 @@ button, select { font: inherit; }
 .location-mark:hover { background: rgba(255, 255, 255, .24); }
 :focus-visible { outline: 3px solid #123d63; outline-offset: 3px; }
 .location-mark:focus-visible { outline-color: white; }
-#location-dialog, #info-dialog, #save-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
-#location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop { background: rgba(15, 35, 55, .45); }
+#location-dialog, #info-dialog, #save-dialog, #photo-editor { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
+#location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop { background: rgba(15, 35, 55, .45); }
 #location-title, #info-title, #save-title { margin: 0 0 24px; font-size: 22px; }
 #location-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 #location-select { width: 100%; min-height: 46px; padding: 10px; border: 1px solid #bccfdf; border-radius: 8px; background: white; color: var(--ink); font-size: 16px; }
@@ -113,13 +113,13 @@ button, select { font: inherit; }
     padding: 20px 0;
     touch-action: none;
   }
-  #location-dialog, #info-dialog, #save-dialog {
+  #location-dialog, #info-dialog, #save-dialog, #photo-editor {
     max-height: calc(100svh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  #location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop { touch-action: none; }
+  #location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop, #photo-editor::backdrop { touch-action: none; }
 }
 
 .current-footer { padding-right: 42px; }
@@ -208,3 +208,14 @@ button, select { font: inherit; }
 #save-preview { display: block; width: 100%; height: auto; -webkit-touch-callout: default; }
 #save-help { color: #526477; font-size: 14px; line-height: 1.5; }
 #save-dialog .dialog-actions { flex-wrap: wrap; }
+
+#photo-edit-trigger { position: absolute; top: 27%; bottom: 34%; left: 12%; right: 17%; z-index: 2; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: move; touch-action: none; }
+#photo-edit-trigger:focus-visible { outline: 2px dashed white; outline-offset: -4px; }
+#photo-editor-title { margin: 0 0 12px; font-size: 22px; }
+#photo-editor-help { color: #526477; font-size: 14px; line-height: 1.5; }
+#photo-frame { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: #182840; cursor: grab; touch-action: none; user-select: none; }
+#photo-frame:active { cursor: grabbing; }
+#photo-editor-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.photo-zoom-label { display: flex; justify-content: space-between; margin-top: 18px; font-size: 14px; font-weight: 600; }
+#photo-zoom { display: block; width: 100%; min-height: 44px; margin: 4px 0 16px; accent-color: #217dbd; }
+#photo-editor .dialog-actions { flex-wrap: wrap; }
