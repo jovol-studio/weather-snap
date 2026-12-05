@@ -16,6 +16,8 @@
   <script defer src="assets/export-logo.js"></script>
   <script defer src="assets/i18n.js"></script>
   <script defer src="assets/index.js"></script>
+  <script defer src="assets/temperature-styles.js"></script>
+  <script defer src="assets/forecast.js"></script>
 </head>
 <body>
   <main class="app-shell" aria-label="Current weather" data-i18n-aria-label="Current weather">
@@ -45,13 +47,13 @@
           </div>
           <p class="notice" id="app-notice" role="status" aria-live="polite">Detecting your location...</p>
           <div hidden class="current-conditions">
-            <div class="temperature"><span data-celsius="24">24</span><span class="degree">°C</span></div>
+            <div class="temperature" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="temperature-style-dialog" aria-label="Choose temperature style" data-i18n-aria-label="Choose temperature style" title="Double-click or double-tap to choose a style" data-i18n-title="Double-click or double-tap to choose a style"><span data-celsius="24">24</span><span class="degree">°C</span></div>
             <div class="condition">
               <svg class="condition-icon" id="condition-icon" aria-hidden="true" viewBox="0 0 100 100"></svg>
               <div><strong>Mostly sunny</strong><span><span data-i18n="Feels like">Feels like</span> <span data-celsius="25">25</span>&nbsp;°C</span></div>
             </div>
           </div>
-          <div hidden class="current-footer">
+          <div hidden class="current-footer" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="forecast-dialog" aria-label="Show seven-day forecast" data-i18n-aria-label="Show seven-day forecast" title="Double-click or double-tap for the forecast" data-i18n-title="Double-click or double-tap for the forecast">
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18m-6-3 6 3 6-3M5 8c0-2 2-3 4-2m6-2c2-1 4 0 4 2"></path></svg> Light breeze</span>
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg> UV index 4</span>
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12Z"></path><path d="M8 15a4 4 0 0 0 4 4"></path></svg> 0 mm rain</span>
@@ -103,6 +105,24 @@
       <button type="button" id="download-photo" data-i18n="Download PNG">Download PNG</button>
       <button type="button" id="share-photo" class="primary-button" autofocus data-i18n="Save photo">Save photo</button>
     </div>
+  </dialog>
+  <dialog id="forecast-dialog" aria-labelledby="forecast-title">
+    <h2 id="forecast-title" tabindex="-1" autofocus data-i18n="Next 7 days">Next 7 days</h2>
+    <p id="forecast-location"></p>
+    <p class="forecast-help" data-i18n="Starting tomorrow, in the selected location’s local time.">Starting tomorrow, in the selected location’s local time.</p>
+    <p id="forecast-status" role="status" hidden></p>
+    <table id="forecast-table">
+      <thead><tr><th scope="col" data-i18n="Forecast date">Forecast date</th><th scope="col" data-i18n="Daily weather">Daily weather</th><th scope="col" data-i18n="High / Low">High / Low</th><th scope="col" data-i18n="Daily details">Daily details</th></tr></thead>
+      <tbody id="forecast-rows"></tbody>
+    </table>
+    <p class="forecast-help" data-i18n="Daily precipitation includes rain, showers and snow.">Daily precipitation includes rain, showers and snow.</p>
+    <div class="dialog-actions"><button id="forecast-close" type="button" data-i18n="Close">Close</button></div>
+  </dialog>
+  <dialog id="temperature-style-dialog" aria-labelledby="temperature-style-title">
+    <h2 id="temperature-style-title" tabindex="-1" autofocus data-i18n="Temperature style">Temperature style</h2>
+    <p data-i18n="Choose a style for your temperature. Your choice is also used in saved photos.">Choose a style for your temperature. Your choice is also used in saved photos.</p>
+    <div id="temperature-style-grid"></div>
+    <div class="dialog-actions"><button id="temperature-style-close" type="button" data-i18n="Close">Close</button></div>
   </dialog>
   <dialog id="photo-editor" aria-labelledby="photo-editor-title">
     <h2 id="photo-editor-title" data-i18n="Adjust your photo">Adjust your photo</h2>

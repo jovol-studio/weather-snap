@@ -2,6 +2,22 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Show seven-day forecast": "查看七天天氣預報",
+  "Double-click or double-tap for the forecast": "按兩下查看天氣預報",
+  "Next 7 days": "未來七天",
+  "Starting tomorrow, in the selected location’s local time.": "由所選地點當地時間的明天開始。",
+  "Forecast date": "日期", "Daily weather": "天氣", "High / Low": "最高／最低", "Daily details": "每日詳情",
+  "Max wind": "最高風速", "Precipitation": "降水量",
+  "Daily precipitation includes rain, showers and snow.": "每日降水量包括雨、驟雨及雪。",
+  "Some forecast days are unavailable.": "部分日子的預報暫時無法提供。",
+  "Forecast unavailable. Refresh the weather and try again.": "暫時無法提供預報，請更新天氣後再試。",
+  "Choose temperature style": "選擇溫度樣式",
+  "Double-click or double-tap to choose a style": "按兩下以選擇樣式",
+  "Temperature style": "溫度樣式",
+  "Choose a style for your temperature. Your choice is also used in saved photos.": "選擇溫度的顯示樣式，儲存的相片亦會使用此樣式。",
+  "Classic": "經典", "Bold": "粗體", "Light": "纖細",
+  "Serif": "襯線", "Editorial": "典雅", "Mono": "等寬",
+  "Condensed": "窄體", "Rounded": "圓體", "Italic": "斜體",
   "Weather icon legend": "天氣圖示說明",
   "Partly cloudy (day)": "局部多雲（日間）",
   "Partly cloudy (night)": "局部多雲（夜間）",

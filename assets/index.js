@@ -309,6 +309,7 @@ saveButton.addEventListener("click", async () => {
     }
     if (generation !== exportGeneration) return;
     await document.fonts.ready;
+    window.weatherSnapAlignTemperature?.();
     let exportPhoto = null;
     if (!cardPhoto.hidden) {
       await cardPhoto.decode();
@@ -810,9 +811,9 @@ async function loadWeather(location, id, explanation = "") {
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day",
-    daily: "uv_index_max",
+    daily: "uv_index_max,weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_sum",
     timezone: "auto",
-    forecast_days: "1",
+    forecast_days: "8",
   });
 
   const weather = await fetchJSON(url, 12000, "no-store");
