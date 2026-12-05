@@ -94,9 +94,9 @@ button, select { font: inherit; }
 .location-mark:hover { background: rgba(255, 255, 255, .24); }
 :focus-visible { outline: 3px solid #123d63; outline-offset: 3px; }
 .location-mark:focus-visible { outline-color: white; }
-#location-dialog, #info-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
-#location-dialog::backdrop, #info-dialog::backdrop { background: rgba(15, 35, 55, .45); }
-#location-title, #info-title { margin: 0 0 24px; font-size: 22px; }
+#location-dialog, #info-dialog, #save-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
+#location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop { background: rgba(15, 35, 55, .45); }
+#location-title, #info-title, #save-title { margin: 0 0 24px; font-size: 22px; }
 #location-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 #location-select { width: 100%; min-height: 46px; padding: 10px; border: 1px solid #bccfdf; border-radius: 8px; background: white; color: var(--ink); font-size: 16px; }
 .location-help { margin: 12px 0 24px; color: #526477; font-size: 14px; line-height: 1.5; }
@@ -113,13 +113,13 @@ button, select { font: inherit; }
     padding: 20px 0;
     touch-action: none;
   }
-  #location-dialog, #info-dialog {
+  #location-dialog, #info-dialog, #save-dialog {
     max-height: calc(100svh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  #location-dialog::backdrop, #info-dialog::backdrop { touch-action: none; }
+  #location-dialog::backdrop, #info-dialog::backdrop, #save-dialog::backdrop { touch-action: none; }
 }
 
 .current-footer { padding-right: 42px; }
@@ -139,15 +139,23 @@ button, select { font: inherit; }
 .card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
 .current-card.has-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)); pointer-events: none; z-index: 1; }
 .has-photo .current-date, .has-photo .condition div span { color: rgba(255, 255, 255, .95); }
-.has-photo .current-heading, .has-photo .current-conditions, .has-photo .current-footer { text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+/* A tight dark edge plus a soft halo keeps white text clear over photos. */
+.has-photo { --photo-text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 4px rgba(0, 0, 0, .75), 0 2px 8px rgba(0, 0, 0, .5); }
+.has-photo .current-heading,
+.has-photo .current-conditions,
+.has-photo .current-footer,
+.has-photo .notice,
+.has-photo .export-brand { text-shadow: var(--photo-text-shadow); }
 
 .location-mark:disabled { opacity: .45; cursor: default; }
 .location-mark:disabled:hover { background: rgba(255, 255, 255, .12); }
 
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
-  .current-heading { flex-wrap: wrap; gap: 10px; }
-  .current-heading > div:first-child { flex: 1 0 100%; }
-  .card-actions { margin-left: auto; }
+  .current-heading { flex-wrap: nowrap; padding-right: 48px; }
+  .current-heading > div:first-child { flex: 1; }
+  .card-actions { position: absolute; top: 0; right: 0; flex-direction: column; gap: 4px; }
+  .card-actions .location-mark { width: 36px; height: 36px; }
+  .notice { padding-right: 48px; }
 }
 
 /* Branding is inserted only into the cloned card used for PNG export. */
@@ -155,7 +163,9 @@ button, select { font: inherit; }
 .export-brand { display: flex; align-items: center; gap: 8px; height: 38px; color: white; font-size: 14px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .export-brand img { width: 30px; height: 30px; border-radius: 7px; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
-  .export-card .card-actions { order: -1; }
+  .export-card .current-heading { flex-wrap: wrap; padding-right: 0; gap: 10px; }
+  .export-card .current-heading > div:first-child { flex: 1 0 100%; }
+  .export-card .card-actions { position: static; flex-direction: row; order: -1; margin-left: auto; }
 }
 
 /* Weather-driven gradients remain behind any selected photo. */
@@ -194,3 +204,7 @@ button, select { font: inherit; }
   --weather-start: #53617c; --weather-middle: #394661; --weather-end: #232e48;
 }
 .current-card[data-period="night"] { --night-shade: .22; }
+
+#save-preview { display: block; width: 100%; height: auto; -webkit-touch-callout: default; }
+#save-help { color: #526477; font-size: 14px; line-height: 1.5; }
+#save-dialog .dialog-actions { flex-wrap: wrap; }

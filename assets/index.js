@@ -74,6 +74,71 @@ refreshButton.addEventListener("click", async () => {
 });
 
 const saveButton = document.querySelector("#save-button");
+const saveDialog = document.querySelector("#save-dialog");
+const savePreview = document.querySelector("#save-preview");
+const sharePhotoButton = document.querySelector("#share-photo");
+const saveHelp = document.querySelector("#save-help");
+let preparedExport = null;
+
+function downloadPNG(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function presentExport(blob, filename) {
+  const touchDevice = window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  if (!touchDevice) {
+    downloadPNG(blob, filename);
+    return;
+  }
+  if (preparedExport) URL.revokeObjectURL(preparedExport.url);
+  const file = new File([blob], filename, { type: "image/png" });
+  preparedExport = { blob, file, filename, url: URL.createObjectURL(blob) };
+  savePreview.src = preparedExport.url;
+  let canSharePhoto = false;
+  try {
+    canSharePhoto = typeof navigator.share === "function" && !!navigator.canShare?.({ files: [file] });
+  } catch { /* A preview and download remain available if sharing is blocked. */ }
+  sharePhotoButton.hidden = !canSharePhoto;
+  sharePhotoButton.disabled = false;
+  saveHelp.textContent = canSharePhoto
+    ? "Tap Save photo to open your phone’s share menu. On iPhone, choose Save Image. On Android, choose a photo app if available."
+    : "Touch and hold the image to see your browser’s photo-saving options, or use Download PNG.";
+  saveDialog.showModal();
+}
+
+sharePhotoButton.addEventListener("click", async () => {
+  if (!preparedExport || sharePhotoButton.disabled) return;
+  sharePhotoButton.disabled = true;
+  try {
+    // Invoke directly from this tap: rendering first can consume Safari's user activation.
+    await navigator.share({ files: [preparedExport.file] });
+    saveDialog.close();
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      saveHelp.textContent = "Could not open the share menu. Touch and hold the image for photo-saving options, or use Download PNG.";
+    }
+  } finally {
+    sharePhotoButton.disabled = false;
+  }
+});
+document.querySelector("#download-photo").addEventListener("click", () => {
+  if (preparedExport) downloadPNG(preparedExport.blob, preparedExport.filename);
+});
+document.querySelector("#save-close").addEventListener("click", () => saveDialog.close());
+saveDialog.addEventListener("close", () => {
+  savePreview.removeAttribute("src");
+  if (preparedExport) URL.revokeObjectURL(preparedExport.url);
+  preparedExport = null;
+  saveButton.focus();
+});
+
 let savingCard = false;
 
 saveButton.addEventListener("click", async () => {
@@ -123,27 +188,19 @@ saveButton.addEventListener("click", async () => {
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not create the image.")), "image/png");
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
     const city = currentCity.textContent.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "weather";
-    link.href = url;
     const savedAt = new Date();
     const timestamp = String(savedAt.getFullYear()) +
       [savedAt.getMonth() + 1, savedAt.getDate(), savedAt.getHours(), savedAt.getMinutes(), savedAt.getSeconds()]
         .map(value => String(value).padStart(2, "0")).join("") +
       String(savedAt.getMilliseconds()).padStart(3, "0");
-    link.download = `weather-snap-${city}-${timestamp}.png`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    // Give mobile browsers time to start the download before releasing it.
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    presentExport(blob, `weather-snap-${city}-${timestamp}.png`);
   } catch (error) {
     window.alert(`Could not save the weather card. ${error.message || "Please try again."}`);
   } finally {
     savingCard = false;
     saveButton.disabled = currentFooter.hidden;
-    saveButton.setAttribute("aria-label", "Save weather card as PNG");
+    saveButton.setAttribute("aria-label", "Save weather card");
     imageButton.disabled = false;
     locationButton.disabled = false;
     refreshButton.disabled = refreshing;
@@ -420,7 +477,7 @@ function formatUtcOffset(seconds) {
 }
 
 function formatDate(isoDate) {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat("en-AU", {
     weekday: "long",
     year: "numeric",
     month: "short",
@@ -466,6 +523,7 @@ async function reverseGeocode(location) {
       lat: String(location.latitude),
       lon: String(location.longitude),
       format: "jsonv2",
+      "accept-language": "en",
       zoom: "10",
     });
     const data = await fetchJSON(url, 4000);

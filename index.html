@@ -25,7 +25,7 @@
               <p class="current-date"></p>
             </div>
             <div class="card-actions">
-            <button class="location-mark" id="save-button" type="button" aria-label="Save weather card as PNG" title="Save weather card as PNG" disabled>
+            <button class="location-mark" id="save-button" type="button" aria-label="Save weather card" title="Save weather card" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>
             </button>
             <button class="location-mark" id="image-button" type="button" aria-label="Choose background photo" title="Choose background photo">
@@ -82,6 +82,16 @@
     <p>Your browser asks permission to detect your location. Your location choice is remembered on this device.</p>
     <div class="dialog-actions">
       <button type="button" id="info-close" class="primary-button" autofocus>Close</button>
+    </div>
+  </dialog>
+  <dialog id="save-dialog" aria-labelledby="save-title">
+    <h2 id="save-title">Save your weather photo</h2>
+    <img id="save-preview" alt="Your weather card ready to save">
+    <p id="save-help" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" id="save-close">Close</button>
+      <button type="button" id="download-photo">Download PNG</button>
+      <button type="button" id="share-photo" class="primary-button" autofocus>Save photo</button>
     </div>
   </dialog>
 </body>

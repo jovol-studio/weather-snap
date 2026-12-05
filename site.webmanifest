@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Weather Snap",
-  "short_name": "Weather",
-  "description": "A bright, simple weather dashboard for your day.",
+  "name": "WeatherSnap",
+  "short_name": "WeatherSnap",
+  "description": "A simple weather snapshot for your image.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",

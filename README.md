@@ -6,7 +6,7 @@ Click the top-right location icon to choose your current location or one of 66 p
 
 Automatic location requires HTTPS (or localhost) and browser location permission. Weather loads independently of the optional city-name lookup. Loading and error messages appear inside the card; the status message disappears after a successful local weather load.
 
-Use the refresh icon to reload weather for your selected location and clear the background photo, revealing the current weather’s color theme. Use the photo icon to choose a local background image. Use the save icon beside it to download a PNG of the card with its photo and weather details. Controls are omitted from the exported image. Photos and exports are processed on your device.
+Use the refresh icon to reload weather for your selected location and clear the background photo, revealing the current weather’s color theme. Use the photo icon to choose a local background image. Use the save icon beside it to export a PNG of the card with its photo and weather details. On phones, a preview offers Save photo to open the native share menu (choose Save Image on iPhone, or an available photo app on Android). A Download PNG fallback is also available. Desktop browsers download the PNG directly. Controls are omitted from the exported image. Photos and exports are processed on your device.
 
 Image export uses the locally bundled html2canvas 1.4.1 (MIT license, included in `assets/vendor/html2canvas.LICENSE`).
 

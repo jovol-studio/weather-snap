@@ -21,7 +21,7 @@ function element() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -342,4 +342,61 @@ test('nighttime weather response renders a moon instead of the daytime sun', asy
   assert.equal(a.node('.condition strong').textContent, 'Clear night');
   assert.equal(a.node('.current-card').dataset.weather, 'clear-night');
   assert.equal(a.node('.current-card').dataset.period, 'night');
+});
+
+test('location lookup and displayed dates default to English', async () => {
+  const a = app(); await settle();
+  const lookup = a.requests.find(url => url.hostname === 'nominatim.openstreetmap.org');
+  assert.equal(lookup.searchParams.get('accept-language'), 'en');
+  assert.match(a.node('.current-date').textContent, /Thursday/);
+  assert.match(a.node('.current-date').textContent, /Dec/);
+});
+
+function enableMobileExport(a) {
+  a.context.window.matchMedia = () => ({ matches: true });
+  a.context.File = class { constructor(parts, name, options) { this.name = name; this.type = options.type; } };
+  const revoked = [];
+  a.context.URL = class extends URL {
+    static createObjectURL() { return 'blob:photo-preview'; }
+    static revokeObjectURL(url) { revoked.push(url); }
+  };
+  return revoked;
+}
+
+test('mobile export prepares a photo and shares only after the Save photo tap', async () => {
+  const a = app(); await settle();
+  const revoked = enableMobileExport(a);
+  let shared;
+  a.context.navigator.canShare = ({ files }) => files[0].type === 'image/png';
+  a.context.navigator.share = async data => { shared = data; };
+  vm.runInContext('presentExport({}, "weather-snap-sydney-20261206012800000.png")', a.context);
+  assert.equal(a.node('#save-dialog').open, true);
+  assert.equal(a.node('#share-photo').hidden, false);
+  assert.equal(a.node('#save-preview').src, 'blob:photo-preview');
+  assert.equal(shared, undefined);
+  await a.node('#share-photo').listeners.click();
+  assert.equal(shared.files[0].name, 'weather-snap-sydney-20261206012800000.png');
+  assert.equal(shared.files[0].type, 'image/png');
+  assert.equal(a.node('#save-dialog').open, false);
+  assert.deepEqual(revoked, ['blob:photo-preview']);
+});
+
+test('canceling the phone share menu keeps the preview without downloading', async () => {
+  const a = app(); await settle(); enableMobileExport(a);
+  a.context.navigator.canShare = () => true;
+  a.context.navigator.share = async () => { throw Object.assign(new Error('Canceled'), { name: 'AbortError' }); };
+  vm.runInContext('presentExport({}, "weather.png")', a.context);
+  const instructions = a.node('#save-help').textContent;
+  await a.node('#share-photo').listeners.click();
+  assert.equal(a.node('#save-dialog').open, true);
+  assert.equal(a.node('#save-help').textContent, instructions);
+  assert.equal(a.node('#share-photo').disabled, false);
+});
+
+test('phones without file sharing show an image preview and manual-save instructions', async () => {
+  const a = app(); await settle(); enableMobileExport(a);
+  vm.runInContext('presentExport({}, "weather.png")', a.context);
+  assert.equal(a.node('#save-dialog').open, true);
+  assert.equal(a.node('#share-photo').hidden, true);
+  assert.match(a.node('#save-help').textContent, /Touch and hold/);
 });
