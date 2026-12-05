@@ -53,8 +53,8 @@
           </div>
           <div hidden class="current-footer">
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18m-6-3 6 3 6-3M5 8c0-2 2-3 4-2m6-2c2-1 4 0 4 2"></path></svg> Light breeze</span>
-            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M7 8h10M9 16h6"></path></svg> UV index 4</span>
-            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 19 9a3.5 3.5 0 0 1-.5 7H7Z"></path><path d="m9 18-1 2m5-2-1 2m5-2-1 2"></path></svg> 10% rain</span>
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg> UV index 4</span>
+            <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12Z"></path><path d="M8 15a4 4 0 0 0 4 4"></path></svg> 0 mm rain</span>
           </div>
           <button class="info-button language-button" id="language-toggle" type="button" aria-label="Switch to Traditional Chinese" title="繁體中文 / English">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9m0-18c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9"></path></svg>
@@ -79,15 +79,18 @@
     </form>
   </dialog>
   <dialog id="info-dialog" aria-labelledby="info-title">
-    <h2 id="info-title" data-i18n="About WeatherSnap">About WeatherSnap</h2>
+    <h2 id="info-title" tabindex="-1" autofocus data-i18n="About WeatherSnap">About WeatherSnap</h2>
     <p data-i18n="A simple snapshot of the weather at your current location or a city you choose.">A simple snapshot of the weather at your current location or a city you choose.</p>
+    <h3 data-i18n="Weather icon legend">Weather icon legend</h3>
+    <ul id="weather-legend" class="weather-legend"></ul>
+    <p data-i18n="Icons follow the reported weather and day or night. The moon is a night symbol, not the actual moon phase.">Icons follow the reported weather and day or night. The moon is a night symbol, not the actual moon phase.</p>
     <h3 data-i18n="Weather data">Weather data</h3>
     <p><span data-i18n="Temperature, feels-like temperature, conditions, wind, precipitation and daily UV index come from ">Temperature, feels-like temperature, conditions, wind, precipitation and daily UV index come from </span><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a><span data-i18n=". The date and time show the weather reading in the selected location’s timezone.">. The date and time show the weather reading in the selected location’s timezone.</span></p>
     <h3 data-i18n="Location names">Location names</h3>
     <p><span data-i18n="Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © ">Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-i18n="OpenStreetMap contributors">OpenStreetMap contributors</a>.</p>
     <p data-i18n="Your browser asks permission to detect your location. Your location choice is remembered on this device.">Your browser asks permission to detect your location. Your location choice is remembered on this device.</p>
     <div class="dialog-actions">
-      <button type="button" id="info-close" class="primary-button" autofocus data-i18n="Close">Close</button>
+      <button type="button" id="info-close" class="primary-button" data-i18n="Close">Close</button>
     </div>
   </dialog>
   <dialog id="save-dialog" aria-labelledby="save-title">

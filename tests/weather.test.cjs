@@ -16,13 +16,14 @@ function element() {
     classList: { add() {}, remove() {} }, click() { this.clicked = true; }, open: false, childNodes: [], append(...nodes) { this.childNodes.push(...nodes); }, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
     getBoundingClientRect() { return { width: 404, height: 404 }; },
     removeAttribute(name) { delete this[name]; }, setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
+    querySelectorAll() { return []; },
     querySelector(selector) { if (!children.has(selector)) children.set(selector, element()); return children.get(selector); },
   };
 }
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -611,3 +612,15 @@ for (const cancel of [false, true]) {
     assert.equal(a.node('#save-button').disabled, false);
   });
 }
+
+test('icon centering uses the complete artwork bounds on both axes', () => {
+  const a = app();
+  let transform;
+  a.context.testIcon = { firstElementChild: {
+    removeAttribute() {},
+    getBBox() { return { x: 8, y: -5, width: 88, height: 71 }; },
+    setAttribute(name, value) { if (name === 'transform') transform = value; },
+  } };
+  vm.runInContext('centerWeatherIcon(testIcon)', a.context);
+  assert.equal(transform, 'translate(-2,19.5)');
+});

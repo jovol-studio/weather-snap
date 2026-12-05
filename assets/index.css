@@ -75,7 +75,7 @@ body {
 }
 
 .current-footer span { display: inline-flex; align-items: center; gap: 7px; }
-.current-footer svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.current-footer svg { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .app-shell { padding: 20px 0; }
@@ -124,7 +124,8 @@ button, select { font: inherit; }
 
 .current-footer { padding-right: 42px; }
 .info-button { position: absolute; right: 18px; bottom: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; cursor: pointer; }
-.language-button { right: 66px; }
+.language-button { right: 60px; width: 32px; }
+#info-button { width: 40px; right: 20px; }
 .info-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .info-button:hover { background: rgba(255, 255, 255, .15); }
 .info-button:focus-visible { outline-color: white; }
@@ -133,12 +134,15 @@ button, select { font: inherit; }
 #info-dialog a { color: #176da8; text-underline-offset: 3px; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .info-button { right: 8px; bottom: 6px; }
-  .language-button { right: 56px; }
+  .language-button { right: 50px; }
+  #info-button { right: 10px; }
   .current-footer { padding-right: 50px; }
 }
 
-.card-actions { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
-.current-heading > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.card-actions { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
+.current-heading { flex-wrap: nowrap; padding-right: 50px; }
+.notice { padding-right: 50px; }
+.current-heading > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
 .current-card.has-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)); pointer-events: none; z-index: 1; }
 .has-photo .current-date, .has-photo .condition div span { color: rgba(255, 255, 255, .95); }
@@ -155,8 +159,6 @@ button, select { font: inherit; }
 
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .current-heading { flex-wrap: nowrap; padding-right: 48px; }
-  .current-heading > div:first-child { flex: 1; }
-  .card-actions { position: absolute; top: 0; right: 0; flex-direction: column; gap: 4px; }
   .card-actions .location-mark { width: 36px; height: 36px; }
   .notice { padding-right: 48px; }
 }
@@ -225,3 +227,8 @@ button, select { font: inherit; }
 .save-spinner { width: 36px; height: 36px; border: 3px solid #dceaf3; border-top-color: #217dbd; border-radius: 50%; animation: save-spin .8s linear infinite; }
 @keyframes save-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .save-spinner { animation: none; } }
+
+#info-dialog { max-height: calc(100dvh - 36px); overflow-y: auto; overscroll-behavior: contain; }
+.weather-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin: 16px 0; padding: 0; list-style: none; }
+.weather-legend li { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.4; }
+.weather-legend svg { width: 48px; height: 48px; flex: 0 0 48px; padding: 4px; border-radius: 12px; background: #304963; }

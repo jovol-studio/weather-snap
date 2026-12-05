@@ -2,6 +2,11 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Weather icon legend": "天氣圖示說明",
+  "Partly cloudy (day)": "局部多雲（日間）",
+  "Partly cloudy (night)": "局部多雲（夜間）",
+  "Freezing rain": "凍雨",
+  "Icons follow the reported weather and day or night. The moon is a night symbol, not the actual moon phase.": "圖示根據天氣資料及日夜狀態顯示。月亮代表夜間，並非實際月相。",
   "Preparing your high-resolution photo…": "正在製作高解像度相片…",
   "Current weather": "目前天氣",
   "Detecting location…": "正在偵測位置…",

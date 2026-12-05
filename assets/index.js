@@ -14,9 +14,20 @@ let renderedWeather = null;
 
 const infoButton = document.querySelector("#info-button");
 const infoDialog = document.querySelector("#info-dialog");
-infoButton.addEventListener("click", () => infoDialog.showModal());
+infoButton.addEventListener("click", () => {
+  infoDialog.showModal();
+  renderWeatherLegend();
+  infoDialog.scrollTop = 0;
+});
 document.querySelector("#info-close").addEventListener("click", () => infoDialog.close());
 infoDialog.addEventListener("close", () => infoButton.focus());
+infoDialog.addEventListener("click", (event) => {
+  if (event.target !== infoDialog) return;
+  const bounds = infoDialog.getBoundingClientRect();
+  const outside = event.clientX < bounds.left || event.clientX > bounds.right ||
+    event.clientY < bounds.top || event.clientY > bounds.bottom;
+  if (outside) infoDialog.close();
+});
 
 const imageButton = document.querySelector("#image-button");
 const imageInput = document.querySelector("#image-input");
@@ -621,37 +632,75 @@ function weatherIconType(code, isDay) {
   return "unknown";
 }
 
-function renderWeatherIcon(code, isDay) {
-  const type = weatherIconType(code, isDay);
-  const sun = '<g fill="#ffe2a3" stroke="#ffe2a3"><circle cx="50" cy="50" r="19"/><path d="M50 8v11m0 62v11M8 50h11m62 0h11M20 20l8 8m44 44 8 8m0-60-8 8M28 72l-8 8"/></g>';
-  // A crescent is a night symbol, not a calculated lunar phase.
-  const moon = '<path fill="#fff0c2" stroke="#fff0c2" d="M66 18a32 32 0 1 0 16 51A31 31 0 0 1 66 18Z"/>';
-  const cloud = '<path fill="#edf4fc" stroke="#d6e4f2" d="M24 65a15 15 0 1 1 1-30 23 23 0 0 1 44 4 13 13 0 1 1 7 26Z"/>';
-  const rain = (count, length) => `<g stroke="#a9dfff">${Array.from({ length: count }, (_, i) => {
-    const x = 26 + i * (48 / Math.max(1, count - 1));
-    return `<path d="M${x} 75l-4 ${length}"/>`;
+function weatherIconMarkup(type) {
+  // Layered SVG shapes stay sharp in the card and high-resolution exports.
+  const sun = '<g stroke="#ffc65c" stroke-width="3.5"><path d="M50 6v9m0 70v9M6 50h9m70 0h9M19 19l7 7m48 48 7 7m0-62-7 7M26 74l-7 7"/><circle cx="50" cy="50" r="25" fill="#ffbf4b" stroke="none"/><circle cx="48" cy="47" r="22" fill="#ffda73" stroke="none"/><path d="M34 46a15 15 0 0 1 16-14" stroke="#fff0b3" stroke-width="4"/></g>';
+  // A crescent represents night, not a calculated lunar phase.
+  const moon = '<path fill="#ffd278" stroke="#ffe7a7" stroke-width="2" d="M65 16a33 33 0 1 0 19 53A32 32 0 0 1 65 16Z"/><path d="M34 38a24 24 0 0 0 15 37" stroke="#fff2c8" stroke-width="4"/><g fill="#e8b963" stroke="none"><circle cx="33" cy="54" r="3"/><circle cx="48" cy="73" r="4"/><circle cx="35" cy="67" r="2"/></g>';
+  const cloud = '<path fill="#a8bfd7" stroke="#a8bfd7" stroke-width="2" d="M24 65a15 15 0 1 1 1-30 23 23 0 0 1 44 4 13 13 0 1 1 7 26Z"/><path fill="#edf5ff" stroke="none" d="M24 59a12 12 0 1 1 4-23 20 20 0 0 1 39 6 11 11 0 1 1 9 17Z"/><path d="M35 35a15 15 0 0 1 25-3" stroke="#fff" stroke-width="3"/>';
+  const stormCloud = cloud + '<path d="M20 59h58" stroke="#7896b5" stroke-width="5" opacity=".65"/>';
+  const rain = (count, length) => `<g fill="#67c6f4" stroke="#b6eaff" stroke-width="1">${Array.from({ length: count }, (_, i) => {
+    const x = 23 + i * (52 / Math.max(1, count - 1));
+    return `<path d="M${x} 72q-9 ${length} -4 ${length + 2}q6 2 4 -${length + 2}Z"/>`;
   }).join("")}</g>`;
-  const snow = '<g stroke="#e8f6ff"><path d="M26 76v14m-6-10 12 6m0-6-12 6M50 76v14m-6-10 12 6m0-6-12 6M74 76v14m-6-10 12 6m0-6-12 6"/></g>';
-  const lightning = '<path fill="#ffe2a3" stroke="#ffe2a3" d="m52 62-14 18h12l-5 15 20-23H53l7-10Z"/>';
+  const snowflake = (x, y) => `<g transform="translate(${x},${y})" stroke="#d3f0ff" stroke-width="1.6"><path d="M0-8v16m-7-12 14 8m-14 0 14-8M-3-6l3 2 3-2M-3 6l3-2 3 2M-7 0l3 1-1 3M7 0l-3 1 1 3"/></g>`;
+  const snow = snowflake(25, 81) + snowflake(50, 86) + snowflake(75, 81);
+  const lightning = '<path fill="#ffc34e" stroke="#ffeaaa" stroke-width="1.5" d="m51 61-14 19h12l-6 17 24-25H54l7-11Z"/>';
   const icons = {
     sunny: sun,
     "clear-night": moon + '<path stroke="#fff0c2" d="M26 16v8m-4-4h8m52 10v8m-4-4h8"/>',
     "partly-cloudy-day": `<g transform="translate(31,-9) scale(.67)">${sun}</g>${cloud}`,
     "partly-cloudy-night": `<g transform="translate(26,-9) scale(.7)">${moon}</g>${cloud}`,
-    cloudy: cloud,
+    cloudy: `<g transform="translate(20,-12) scale(.85)" opacity=".65">${cloud}</g>${cloud}`,
     fog: cloud + '<path stroke="#d6e4f2" d="M18 75h64M25 85h50M32 95h36"/>',
     drizzle: cloud + rain(3, 3),
     "light-rain": cloud + rain(2, 9),
     rain: cloud + rain(3, 12),
-    "heavy-rain": cloud + rain(5, 17),
+    "heavy-rain": stormCloud + rain(5, 17),
     "freezing-rain": cloud + rain(2, 12) + '<path stroke="#e8f6ff" d="M50 76v16m-6-12 12 8m0-8-12 8"/>',
     snow: cloud + snow,
-    thunderstorm: cloud + lightning,
-    "thunderstorm-hail": cloud + lightning + '<g fill="#e8f6ff" stroke="none"><circle cx="25" cy="80" r="4"/><circle cx="77" cy="80" r="4"/><circle cx="70" cy="92" r="3"/></g>',
+    thunderstorm: stormCloud + lightning + rain(2, 10),
+    "thunderstorm-hail": stormCloud + lightning + '<g fill="#e8f6ff" stroke="none"><circle cx="25" cy="80" r="4"/><circle cx="77" cy="80" r="4"/><circle cx="70" cy="92" r="3"/></g>',
     unknown: '<circle cx="50" cy="50" r="30" stroke="#d6e4f2"/><path stroke="#d6e4f2" d="M40 39a10 10 0 0 1 20 0c0 8-10 8-10 17m0 9v2"/>',
   };
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">${icons[type] || icons.unknown}</g>`;
+}
+
+function centerWeatherIcon(svg) {
+  const artwork = svg.firstElementChild;
+  if (!artwork || typeof artwork.getBBox !== "function") return;
+  // Measure the complete drawing, including nested sun/moon and precipitation,
+  // rather than assuming that every composition fills the same part of the viewBox.
+  artwork.removeAttribute("transform");
+  const bounds = artwork.getBBox();
+  if (!bounds.width || !bounds.height) return;
+  const x = 50 - (bounds.x + bounds.width / 2);
+  const y = 50 - (bounds.y + bounds.height / 2);
+  artwork.setAttribute("transform", `translate(${x},${y})`);
+}
+
+function renderWeatherIcon(code, isDay) {
+  const type = weatherIconType(code, isDay);
   conditionIcon.dataset.weather = type;
-  conditionIcon.innerHTML = icons[type];
+  conditionIcon.innerHTML = weatherIconMarkup(type);
+  centerWeatherIcon(conditionIcon);
+}
+
+function renderWeatherLegend() {
+  const legend = document.querySelector("#weather-legend");
+  const entries = [
+    ["sunny", "Clear sky"], ["clear-night", "Clear night"],
+    ["partly-cloudy-day", "Partly cloudy (day)"], ["partly-cloudy-night", "Partly cloudy (night)"],
+    ["cloudy", "Overcast"], ["fog", "Foggy"], ["drizzle", "Drizzle"],
+    ["light-rain", "Light rain"], ["rain", "Rain"], ["heavy-rain", "Heavy rain"],
+    ["freezing-rain", "Freezing rain"], ["snow", "Snow"],
+    ["thunderstorm", "Thunderstorm"], ["thunderstorm-hail", "Thunderstorm with hail"],
+    ["unknown", "Unknown conditions"],
+  ];
+  legend.innerHTML = entries.map(([type, label]) =>
+    `<li><svg viewBox="0 0 100 100" aria-hidden="true">${weatherIconMarkup(type)}</svg><span>${translate(label)}</span></li>`
+  ).join("");
+  legend.querySelectorAll("svg").forEach(centerWeatherIcon);
 }
 
 function formatTime(isoTime) {
@@ -743,11 +792,12 @@ function renderCurrentWeather() {
   currentDate.textContent = `${formatDate(current.time.slice(0, 10))} ${formatTime(current.time)}${utcOffset ? ` ${utcOffset}` : ""}`;
   currentFooter.innerHTML =
     `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> ${translate(`Wind ${Math.round(current.wind_speed_10m)} km/h`)}</span>` +
-    `<span>${translate(`UV index ${Math.round(daily.uv_index_max[0])}`)}</span>` +
-    `<span>${translate(`${Math.round(current.precipitation)} mm rain`)}</span>`;
+    `<span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg> ${translate(`UV index ${Math.round(daily.uv_index_max[0])}`)}</span>` +
+    `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12Z"></path><path d="M8 15a4 4 0 0 0 4 4"></path></svg> ${translate(`${Math.round(current.precipitation)} mm rain`)}</span>`;
 }
 
 window.addEventListener?.("weather-snap-language-change", () => {
+  if (infoDialog.open) renderWeatherLegend();
   updateLocationLabels();
   setStatus(currentStatusMessage);
   if (renderedLocation && renderedWeather) renderCurrentWeather();
@@ -774,7 +824,6 @@ async function loadWeather(location, id, explanation = "") {
   const current = weather.current;
   temperature.dataset.celsius = current.temperature_2m;
   apparentTemperature.dataset.celsius = current.apparent_temperature;
-  renderWeatherIcon(current.weather_code, current.is_day);
   weatherCard.dataset.weather = weatherIconType(current.weather_code, current.is_day);
   weatherCard.dataset.period = current.is_day === 0 ? "night" : "day";
   renderedLocation = location;
@@ -785,6 +834,7 @@ async function loadWeather(location, id, explanation = "") {
   setStatus(explanation);
   renderTemperatures();
   weatherPanels.forEach((panel) => { panel.hidden = false; });
+  renderWeatherIcon(current.weather_code, current.is_day);
   saveButton.disabled = savingCard;
   return true;
 }
