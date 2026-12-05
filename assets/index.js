@@ -61,17 +61,18 @@ function openPhotoEditor() {
 
 photoEditTrigger.addEventListener("dblclick", openPhotoEditor);
 photoEditTrigger.addEventListener("click", event => {
-  if (event.detail === 0) openPhotoEditor(); // Keyboard and assistive activation.
+  if (event.detail === 0 || event.detail >= 2) openPhotoEditor();
 });
 photoEditTrigger.addEventListener("pointerup", event => {
   if (event.pointerType === "mouse") return;
   const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
-  if (lastPhotoTap && tap.time - lastPhotoTap.time < 350 &&
-      Math.hypot(tap.x - lastPhotoTap.x, tap.y - lastPhotoTap.y) < 24) {
+  if (lastPhotoTap && tap.time - lastPhotoTap.time <= 650 &&
+      Math.hypot(tap.x - lastPhotoTap.x, tap.y - lastPhotoTap.y) <= 40) {
     lastPhotoTap = null;
     openPhotoEditor();
   } else lastPhotoTap = tap;
 });
+photoEditTrigger.addEventListener("pointercancel", () => { lastPhotoTap = null; });
 
 photoZoom.addEventListener("input", () => {
   draftFraming.zoom = Math.max(1, Math.min(4, Number(photoZoom.value)));

@@ -514,7 +514,7 @@ test('mobile double tap opens framing; dragging clamps the photo to the frame', 
   const trigger = a.node('#photo-edit-trigger');
   trigger.listeners.pointerup({ pointerType: 'touch', timeStamp: 1000, clientX: 100, clientY: 100 });
   assert.equal(a.node('#photo-editor').open, false);
-  trigger.listeners.pointerup({ pointerType: 'touch', timeStamp: 1200, clientX: 103, clientY: 102 });
+  trigger.listeners.pointerup({ pointerType: 'touch', timeStamp: 1550, clientX: 132, clientY: 120 });
   assert.equal(a.node('#photo-editor').open, true);
   const frame = a.node('#photo-frame');
   frame.setPointerCapture = () => {};
@@ -529,6 +529,15 @@ test('mobile double tap opens framing; dragging clamps the photo to the frame', 
   await a.node('#refresh-button').listeners.click();
   assert.equal(trigger.hidden, true);
   assert.equal(a.node('#card-photo').style.objectPosition, '50% 50%');
+});
+
+test('mobile double-click detail also opens photo framing', async () => {
+  const a = app(); await settle(); await loadEditorPhoto(a);
+  const trigger = a.node('#photo-edit-trigger');
+  trigger.listeners.click({ detail: 1 });
+  assert.equal(a.node('#photo-editor').open, false);
+  trigger.listeners.click({ detail: 2 });
+  assert.equal(a.node('#photo-editor').open, true);
 });
 
 test('language toggle translates content, updates its label and persists the selection', () => {
