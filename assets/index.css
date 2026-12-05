@@ -159,14 +159,11 @@ button, select { font: inherit; }
 }
 
 /* Branding is inserted only into the cloned card used for PNG export. */
-.export-card .card-actions { min-width: 132px; height: 28px; justify-content: flex-end; }
-.export-brand { display: flex; align-items: center; gap: 6px; height: 28px; color: white; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.export-card .current-heading { flex-wrap: nowrap; align-items: flex-start; padding-right: 0; gap: 12px; }
+.export-card .current-heading > div:first-child { flex: 1 1 0; min-width: 0; }
+.export-card .card-actions { position: static; flex-direction: row; order: 0; min-width: 0; height: 22px; margin-left: auto; justify-content: flex-end; }
+.export-brand { display: flex; align-items: center; gap: 6px; height: 22px; color: white; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .export-brand img { width: 22px; height: 22px; border-radius: 5px; }
-@media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
-  .export-card .current-heading { flex-wrap: wrap; padding-right: 0; gap: 10px; }
-  .export-card .current-heading > div:first-child { flex: 1 0 100%; }
-  .export-card .card-actions { position: static; flex-direction: row; order: -1; margin-left: auto; }
-}
 
 /* Weather-driven gradients remain behind any selected photo. */
 .current-card[data-weather="sunny"] {
