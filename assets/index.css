@@ -124,6 +124,7 @@ button, select { font: inherit; }
 
 .current-footer { padding-right: 42px; }
 .info-button { position: absolute; right: 18px; bottom: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; cursor: pointer; }
+.language-button { right: 66px; }
 .info-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .info-button:hover { background: rgba(255, 255, 255, .15); }
 .info-button:focus-visible { outline-color: white; }
@@ -132,6 +133,8 @@ button, select { font: inherit; }
 #info-dialog a { color: #176da8; text-underline-offset: 3px; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .info-button { right: 8px; bottom: 6px; }
+  .language-button { right: 56px; }
+  .current-footer { padding-right: 50px; }
 }
 
 .card-actions { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
@@ -160,9 +163,9 @@ button, select { font: inherit; }
 
 /* Branding is inserted only into the cloned card used for PNG export. */
 .export-card .current-heading { flex-wrap: nowrap; align-items: flex-start; padding-right: 0; gap: 12px; }
-.export-card .current-heading > div:first-child { flex: 1 1 0; min-width: 0; }
+.export-card .current-heading > div:first-child { flex: 1 1 0; min-width: 0; align-self: flex-start; }
 .export-card .card-actions { position: static; flex-direction: row; order: 0; min-width: 0; height: 22px; margin-left: auto; justify-content: flex-end; }
-.export-brand { display: flex; align-items: center; gap: 6px; height: 22px; color: white; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.export-brand { display: flex; align-items: center; align-self: flex-start; gap: 6px; height: 22px; color: white; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .export-brand img { width: 22px; height: 22px; border-radius: 5px; }
 
 /* Weather-driven gradients remain behind any selected photo. */

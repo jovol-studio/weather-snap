@@ -14,29 +14,30 @@
   <link rel="stylesheet" href="assets/index.css">
   <script defer src="assets/vendor/html2canvas.min.js"></script>
   <script defer src="assets/export-logo.js"></script>
+  <script defer src="assets/i18n.js"></script>
   <script defer src="assets/index.js"></script>
 </head>
 <body>
-  <main class="app-shell" aria-label="Current weather">
+  <main class="app-shell" aria-label="Current weather" data-i18n-aria-label="Current weather">
     <article class="current-card">
           <img class="card-photo" id="card-photo" alt="" hidden>
-          <button id="photo-edit-trigger" type="button" aria-label="Adjust background photo" aria-haspopup="dialog" aria-controls="photo-editor" title="Double-click or double-tap to adjust photo" hidden></button>
+          <button id="photo-edit-trigger" type="button" aria-label="Adjust background photo" data-i18n-aria-label="Adjust background photo" aria-haspopup="dialog" aria-controls="photo-editor" title="Double-click or double-tap to adjust photo" data-i18n-title="Double-click or double-tap to adjust photo" hidden></button>
           <div class="current-heading">
             <div>
-              <h2 id="current-city">Detecting location…</h2>
+              <h2 id="current-city" data-i18n="Detecting location…">Detecting location…</h2>
               <p class="current-date"></p>
             </div>
             <div class="card-actions">
-            <button class="location-mark" id="refresh-button" type="button" aria-label="Refresh weather and clear photo" title="Refresh weather and clear photo">
+            <button class="location-mark" id="refresh-button" type="button" aria-label="Refresh weather and clear photo" data-i18n-aria-label="Refresh weather and clear photo" title="Refresh weather and clear photo" data-i18n-title="Refresh weather and clear photo">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6.1 6.1A8 8 0 0 1 20 12M4 12a8 8 0 0 0 13.9 5.9"></path></svg>
             </button>
-            <button class="location-mark" id="location-button" type="button" aria-label="Choose location" aria-haspopup="dialog" aria-controls="location-dialog">
+            <button class="location-mark" id="location-button" type="button" aria-label="Choose location" data-i18n-aria-label="Choose location" aria-haspopup="dialog" aria-controls="location-dialog">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path><circle cx="12" cy="10" r="2.3"></circle></svg>
             </button>
-            <button class="location-mark" id="image-button" type="button" aria-label="Choose background photo" title="Choose background photo">
+            <button class="location-mark" id="image-button" type="button" aria-label="Choose background photo" data-i18n-aria-label="Choose background photo" title="Choose background photo" data-i18n-title="Choose background photo">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8" cy="8" r="1.5"></circle><path d="m3 17 5-5 4 4 4-6 5 7"></path></svg>
             </button>
-            <button class="location-mark" id="save-button" type="button" aria-label="Save weather card" title="Save weather card" disabled>
+            <button class="location-mark" id="save-button" type="button" aria-label="Save weather card" data-i18n-aria-label="Save weather card" title="Save weather card" data-i18n-title="Save weather card" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>
             </button>
             <input id="image-input" type="file" accept="image/*" hidden>
@@ -47,7 +48,7 @@
             <div class="temperature"><span data-celsius="24">24</span><span class="degree">°C</span></div>
             <div class="condition">
               <svg class="condition-icon" id="condition-icon" aria-hidden="true" viewBox="0 0 100 100"></svg>
-              <div><strong>Mostly sunny</strong><span>Feels like <span data-celsius="25">25</span>&nbsp;°C</span></div>
+              <div><strong>Mostly sunny</strong><span><span data-i18n="Feels like">Feels like</span> <span data-celsius="25">25</span>&nbsp;°C</span></div>
             </div>
           </div>
           <div hidden class="current-footer">
@@ -55,59 +56,62 @@
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M7 8h10M9 16h6"></path></svg> UV index 4</span>
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 19 9a3.5 3.5 0 0 1-.5 7H7Z"></path><path d="m9 18-1 2m5-2-1 2m5-2-1 2"></path></svg> 10% rain</span>
           </div>
-          <button class="info-button" id="info-button" type="button" aria-label="About WeatherSnap" aria-haspopup="dialog" aria-controls="info-dialog">
+          <button class="info-button language-button" id="language-toggle" type="button" aria-label="Switch to Traditional Chinese" title="繁體中文 / English">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9m0-18c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9"></path></svg>
+          </button>
+          <button class="info-button" id="info-button" type="button" aria-label="About WeatherSnap" data-i18n-aria-label="About WeatherSnap" aria-haspopup="dialog" aria-controls="info-dialog">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6"></path><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"></circle></svg>
           </button>
         </article>
   </main>
   <dialog id="location-dialog" aria-labelledby="location-title">
     <form id="location-form">
-      <h2 id="location-title">Choose location</h2>
-      <label for="location-select">Weather location</label>
+      <h2 id="location-title" data-i18n="Choose location">Choose location</h2>
+      <label for="location-select" data-i18n="Weather location">Weather location</label>
       <select id="location-select" name="location" autofocus>
-        <option value="current">Current location</option>
+        <option value="current" data-i18n="Current location">Current location</option>
       </select>
-      <p class="location-help">Current location uses your browser’s location permission.</p>
+      <p class="location-help" data-i18n="Current location uses your browser’s location permission.">Current location uses your browser’s location permission.</p>
       <div class="dialog-actions">
-        <button type="button" id="location-cancel">Cancel</button>
-        <button type="submit" class="primary-button">Show weather</button>
+        <button type="button" id="location-cancel" data-i18n="Cancel">Cancel</button>
+        <button type="submit" class="primary-button" data-i18n="Show weather">Show weather</button>
       </div>
     </form>
   </dialog>
   <dialog id="info-dialog" aria-labelledby="info-title">
-    <h2 id="info-title">About WeatherSnap</h2>
-    <p>A simple snapshot of the weather at your current location or a city you choose.</p>
-    <h3>Weather data</h3>
-    <p>Temperature, feels-like temperature, conditions, wind, precipitation and daily UV index come from <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. The date and time show the weather reading in the selected location’s timezone.</p>
-    <h3>Location names</h3>
-    <p>Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</p>
-    <p>Your browser asks permission to detect your location. Your location choice is remembered on this device.</p>
+    <h2 id="info-title" data-i18n="About WeatherSnap">About WeatherSnap</h2>
+    <p data-i18n="A simple snapshot of the weather at your current location or a city you choose.">A simple snapshot of the weather at your current location or a city you choose.</p>
+    <h3 data-i18n="Weather data">Weather data</h3>
+    <p><span data-i18n="Temperature, feels-like temperature, conditions, wind, precipitation and daily UV index come from ">Temperature, feels-like temperature, conditions, wind, precipitation and daily UV index come from </span><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a><span data-i18n=". The date and time show the weather reading in the selected location’s timezone.">. The date and time show the weather reading in the selected location’s timezone.</span></p>
+    <h3 data-i18n="Location names">Location names</h3>
+    <p><span data-i18n="Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © ">Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-i18n="OpenStreetMap contributors">OpenStreetMap contributors</a>.</p>
+    <p data-i18n="Your browser asks permission to detect your location. Your location choice is remembered on this device.">Your browser asks permission to detect your location. Your location choice is remembered on this device.</p>
     <div class="dialog-actions">
-      <button type="button" id="info-close" class="primary-button" autofocus>Close</button>
+      <button type="button" id="info-close" class="primary-button" autofocus data-i18n="Close">Close</button>
     </div>
   </dialog>
   <dialog id="save-dialog" aria-labelledby="save-title">
-    <h2 id="save-title">Save your weather photo</h2>
-    <img id="save-preview" alt="Your weather card ready to save">
+    <h2 id="save-title" data-i18n="Save your weather photo">Save your weather photo</h2>
+    <img id="save-preview" alt="Your weather card ready to save" data-i18n-alt="Your weather card ready to save">
     <p id="save-help" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
-      <button type="button" id="save-close">Close</button>
-      <button type="button" id="download-photo">Download PNG</button>
-      <button type="button" id="share-photo" class="primary-button" autofocus>Save photo</button>
+      <button type="button" id="save-close" data-i18n="Close">Close</button>
+      <button type="button" id="download-photo" data-i18n="Download PNG">Download PNG</button>
+      <button type="button" id="share-photo" class="primary-button" autofocus data-i18n="Save photo">Save photo</button>
     </div>
   </dialog>
   <dialog id="photo-editor" aria-labelledby="photo-editor-title">
-    <h2 id="photo-editor-title">Adjust your photo</h2>
-    <p id="photo-editor-help">Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.</p>
-    <div id="photo-frame" tabindex="0" role="group" aria-label="Photo framing preview" aria-describedby="photo-editor-help">
-      <img id="photo-editor-image" alt="Background photo framing preview" draggable="false">
+    <h2 id="photo-editor-title" data-i18n="Adjust your photo">Adjust your photo</h2>
+    <p id="photo-editor-help" data-i18n="Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.">Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.</p>
+    <div id="photo-frame" tabindex="0" role="group" aria-label="Photo framing preview" data-i18n-aria-label="Photo framing preview" aria-describedby="photo-editor-help">
+      <img id="photo-editor-image" alt="Background photo framing preview" data-i18n-alt="Background photo framing preview" draggable="false">
     </div>
-    <label class="photo-zoom-label" for="photo-zoom">Zoom <output id="photo-zoom-value" for="photo-zoom">100%</output></label>
+    <label class="photo-zoom-label" for="photo-zoom"><span data-i18n="Zoom">Zoom</span> <output id="photo-zoom-value" for="photo-zoom">100%</output></label>
     <input id="photo-zoom" type="range" min="1" max="4" step="0.01" value="1">
     <div class="dialog-actions">
-      <button id="photo-reset" type="button">Reset</button>
-      <button id="photo-cancel" type="button">Cancel</button>
-      <button id="photo-apply" type="button" class="primary-button">Apply</button>
+      <button id="photo-reset" type="button" data-i18n="Reset">Reset</button>
+      <button id="photo-cancel" type="button" data-i18n="Cancel">Cancel</button>
+      <button id="photo-apply" type="button" class="primary-button" data-i18n="Apply">Apply</button>
     </div>
   </dialog>
 </body>

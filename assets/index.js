@@ -6,6 +6,11 @@ const apparentTemperature = document.querySelector(".condition [data-celsius]");
 const conditionIcon = document.querySelector("#condition-icon");
 const conditionName = document.querySelector(".condition strong");
 const currentFooter = document.querySelector(".current-footer");
+const translate = (message, values) => window.weatherSnapTranslate?.(message, values) ?? message;
+let currentStatusMessage = "";
+let currentCityMessage = "Detecting location…";
+let renderedLocation = null;
+let renderedWeather = null;
 
 const infoButton = document.querySelector("#info-button");
 const infoDialog = document.querySelector("#info-dialog");
@@ -147,7 +152,7 @@ imageInput.addEventListener("change", async () => {
     if (previousUrl) URL.revokeObjectURL(previousUrl);
   } catch {
     URL.revokeObjectURL(nextUrl);
-    if (id === photoRequest) window.alert("Could not open this image. Please choose a JPG, PNG or another supported image.");
+    if (id === photoRequest) window.alert(translate("Could not open this image. Please choose a JPG, PNG or another supported image."));
   } finally {
     if (id === photoRequest) imageInput.value = "";
   }
@@ -189,6 +194,11 @@ const sharePhotoButton = document.querySelector("#share-photo");
 const saveHelp = document.querySelector("#save-help");
 let preparedExport = null;
 
+function setSaveHelp(message) {
+  saveHelp.dataset.i18n = message;
+  saveHelp.textContent = translate(message);
+}
+
 function downloadPNG(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -216,9 +226,9 @@ function presentExport(blob, filename) {
   } catch { /* A preview and download remain available if sharing is blocked. */ }
   sharePhotoButton.hidden = !canSharePhoto;
   sharePhotoButton.disabled = false;
-  saveHelp.textContent = canSharePhoto
+  setSaveHelp(canSharePhoto
     ? "Tap Save photo to open your phone’s share menu. On iPhone, choose Save Image. On Android, choose a photo app if available."
-    : "Touch and hold the image to see your browser’s photo-saving options, or use Download PNG.";
+    : "Touch and hold the image to see your browser’s photo-saving options, or use Download PNG.");
   saveDialog.showModal();
 }
 
@@ -231,7 +241,7 @@ sharePhotoButton.addEventListener("click", async () => {
     saveDialog.close();
   } catch (error) {
     if (error.name !== "AbortError") {
-      saveHelp.textContent = "Could not open the share menu. Touch and hold the image for photo-saving options, or use Download PNG.";
+      setSaveHelp("Could not open the share menu. Touch and hold the image for photo-saving options, or use Download PNG.");
     }
   } finally {
     sharePhotoButton.disabled = false;
@@ -254,7 +264,7 @@ saveButton.addEventListener("click", async () => {
   if (savingCard || saveButton.disabled) return;
   savingCard = true;
   saveButton.disabled = true;
-  saveButton.setAttribute("aria-label", "Saving weather card…");
+  saveButton.setAttribute("aria-label", translate("Saving weather card…"));
   imageButton.disabled = true;
   locationButton.disabled = true;
   refreshButton.disabled = true;
@@ -339,11 +349,11 @@ saveButton.addEventListener("click", async () => {
       String(savedAt.getMilliseconds()).padStart(3, "0");
     presentExport(blob, `weather-snap-${city}-${timestamp}.png`);
   } catch (error) {
-    window.alert(`Could not save the weather card. ${error.message || "Please try again."}`);
+    window.alert(translate(`Could not save the weather card. ${error.message || "Please try again."}`));
   } finally {
     savingCard = false;
     saveButton.disabled = currentFooter.hidden;
-    saveButton.setAttribute("aria-label", "Save weather card");
+    saveButton.setAttribute("aria-label", translate("Save weather card"));
     imageButton.disabled = false;
     locationButton.disabled = false;
     refreshButton.disabled = refreshing;
@@ -439,20 +449,29 @@ try {
 
 const continents = [...new Set(Object.values(PRESET_LOCATIONS).map(location => location.continent))]
   .sort((a, b) => a.localeCompare(b, "en"));
+const locationOptionGroups = [];
+const locationOptions = [];
 for (const continent of continents) {
   const group = document.createElement("optgroup");
-  group.label = continent;
+  group.dataset.translationKey = continent;
+  locationOptionGroups.push(group);
   const cities = Object.entries(PRESET_LOCATIONS)
     .filter(([, location]) => location.continent === continent)
     .sort(([, a], [, b]) => a.name.localeCompare(b.name, "en"));
   for (const [key, location] of cities) {
     const option = document.createElement("option");
     option.value = key;
-    option.textContent = locationLabel(location);
+    locationOptions.push({ option, location });
     group.append(option);
   }
   locationSelect.append(group);
 }
+
+function updateLocationLabels() {
+  locationOptionGroups.forEach(group => { group.label = translate(group.dataset.translationKey); });
+  locationOptions.forEach(({ option, location }) => { option.textContent = locationLabel(location); });
+}
+updateLocationLabels();
 
 function saveSelection(selection) {
   selectedLocation = selection;
@@ -495,7 +514,8 @@ let requestId = 0;
 const weatherPanels = document.querySelectorAll(".current-conditions, .current-footer");
 
 function setStatus(message) {
-  notice.textContent = message;
+  currentStatusMessage = message;
+  notice.textContent = translate(message);
   notice.hidden = !message;
 }
 
@@ -510,7 +530,10 @@ function beginRequest(message) {
 
 function showError(error, id) {
   if (id !== requestId) return;
-  currentCity.textContent = "Weather unavailable";
+  currentCityMessage = "Weather unavailable";
+  renderedLocation = null;
+  renderedWeather = null;
+  currentCity.textContent = translate(currentCityMessage);
   setStatus(error.message || "Could not load weather. Please try again.");
 }
 
@@ -607,7 +630,8 @@ function formatTime(isoTime) {
   if (!match) return isoTime;
   const hour = Number(match[1]);
   const minute = match[2];
-  const period = hour >= 12 ? "PM" : "AM";
+  const isChinese = window.weatherSnapLanguage === "zh-Hant";
+  const period = hour >= 12 ? (isChinese ? "下午" : "PM") : (isChinese ? "上午" : "AM");
   return `${hour % 12 || 12}:${minute} ${period}`;
 }
 
@@ -620,7 +644,8 @@ function formatUtcOffset(seconds) {
 }
 
 function formatDate(isoDate) {
-  return new Intl.DateTimeFormat("en-AU", {
+  const locale = window.weatherSnapLanguage === "zh-Hant" ? "zh-Hant" : "en-AU";
+  return new Intl.DateTimeFormat(locale, {
     weekday: "long",
     year: "numeric",
     month: "short",
@@ -654,9 +679,9 @@ function getSavedLocation() {
 
 function locationLabel(location) {
   if (location.country && location.country !== location.name) {
-    return `${location.name}, ${location.country}`;
+    return translate(`${location.name}, ${location.country}`);
   }
-  return location.name || `${location.latitude.toFixed(2)}, ${location.longitude.toFixed(2)}`;
+  return translate(location.name || `${location.latitude.toFixed(2)}, ${location.longitude.toFixed(2)}`);
 }
 
 async function reverseGeocode(location) {
@@ -679,6 +704,26 @@ async function reverseGeocode(location) {
   }
 }
 
+function renderCurrentWeather() {
+  if (!renderedLocation || !renderedWeather) return;
+  const { current, daily } = renderedWeather;
+  currentCity.textContent = locationLabel(renderedLocation);
+  conditionName.textContent = translate(weatherDescription(current.weather_code, current.is_day));
+  const utcOffset = formatUtcOffset(renderedWeather.utc_offset_seconds);
+  currentDate.textContent = `${formatDate(current.time.slice(0, 10))} ${formatTime(current.time)}${utcOffset ? ` ${utcOffset}` : ""}`;
+  currentFooter.innerHTML =
+    `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> ${translate(`Wind ${Math.round(current.wind_speed_10m)} km/h`)}</span>` +
+    `<span>${translate(`UV index ${Math.round(daily.uv_index_max[0])}`)}</span>` +
+    `<span>${translate(`${Math.round(current.precipitation)} mm rain`)}</span>`;
+}
+
+window.addEventListener?.("weather-snap-language-change", () => {
+  updateLocationLabels();
+  setStatus(currentStatusMessage);
+  if (renderedLocation && renderedWeather) renderCurrentWeather();
+  else currentCity.textContent = translate(currentCityMessage);
+});
+
 async function loadWeather(location, id, explanation = "") {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
@@ -696,21 +741,16 @@ async function loadWeather(location, id, explanation = "") {
       !weather.daily?.uv_index_max?.length) {
     throw new Error("The weather service returned incomplete data. Please try again.");
   }
-  currentCity.textContent = locationLabel(location);
   const current = weather.current;
-  const currentCode = current.weather_code;
   temperature.dataset.celsius = current.temperature_2m;
   apparentTemperature.dataset.celsius = current.apparent_temperature;
-  conditionName.textContent = weatherDescription(currentCode, current.is_day);
-  renderWeatherIcon(currentCode, current.is_day);
-  weatherCard.dataset.weather = weatherIconType(currentCode, current.is_day);
+  renderWeatherIcon(current.weather_code, current.is_day);
+  weatherCard.dataset.weather = weatherIconType(current.weather_code, current.is_day);
   weatherCard.dataset.period = current.is_day === 0 ? "night" : "day";
-  const utcOffset = formatUtcOffset(weather.utc_offset_seconds);
-  currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} ${formatTime(weather.current.time)}${utcOffset ? ` ${utcOffset}` : ""}`;
-  currentFooter.innerHTML =
-    `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> Wind ${Math.round(current.wind_speed_10m)} km/h</span>` +
-    `<span>UV index ${Math.round(weather.daily.uv_index_max[0])}</span>` +
-    `<span>${Math.round(current.precipitation)} mm rain</span>`;
+  renderedLocation = location;
+  renderedWeather = weather;
+  currentCityMessage = "";
+  renderCurrentWeather();
 
   setStatus(explanation);
   renderTemperatures();
@@ -749,7 +789,8 @@ async function initializeLocation(refresh = false) {
       saveLocation(location);
       const named = await reverseGeocode(location);
       if (id !== requestId) return;
-      currentCity.textContent = locationLabel(named);
+      renderedLocation = named;
+      renderCurrentWeather();
       saveLocation(named);
     }
   } catch (error) {

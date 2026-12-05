@@ -530,3 +530,44 @@ test('mobile double tap opens framing; dragging clamps the photo to the frame', 
   assert.equal(trigger.hidden, true);
   assert.equal(a.node('#card-photo').style.objectPosition, '50% 50%');
 });
+
+test('language toggle translates content, updates its label and persists the selection', () => {
+  const title = { dataset: { i18n: 'About WeatherSnap' }, textContent: 'About WeatherSnap' };
+  const attributes = {};
+  const events = [];
+  const toggle = {
+    listeners: {},
+    setAttribute(name, value) { attributes[name] = value; },
+    addEventListener(type, listener) { this.listeners[type] = listener; },
+  };
+  let storedLanguage = null;
+  const context = vm.createContext({
+    Event,
+    document: {
+      documentElement: {},
+      querySelector(selector) { return selector === '#language-toggle' ? toggle : null; },
+      querySelectorAll(selector) { return selector === '[data-i18n]' ? [title] : []; },
+    },
+    localStorage: {
+      getItem() { return storedLanguage; },
+      setItem(key, value) { storedLanguage = value; },
+    },
+    window: { dispatchEvent(event) { events.push(event.type); } },
+  });
+  vm.runInContext(fs.readFileSync('assets/i18n.js', 'utf8'), context);
+
+  assert.equal(title.textContent, 'About WeatherSnap');
+  toggle.listeners.click();
+  assert.equal(context.window.weatherSnapLanguage, 'zh-Hant');
+  assert.equal(title.textContent, '關於 WeatherSnap');
+  assert.equal(attributes['aria-label'], '切換至英文');
+  assert.equal(context.window.weatherSnapTranslate('Loading weather for Accra...'), '正在載入阿克拉的天氣…');
+  assert.equal(storedLanguage, 'zh-Hant');
+  assert.deepEqual(events, ['weather-snap-language-change']);
+
+  toggle.listeners.click();
+  assert.equal(context.window.weatherSnapLanguage, 'en');
+  assert.equal(title.textContent, 'About WeatherSnap');
+  assert.equal(attributes['aria-label'], 'Switch to Traditional Chinese');
+  assert.equal(storedLanguage, 'en');
+});
