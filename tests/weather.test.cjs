@@ -22,7 +22,7 @@ function element() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -239,7 +239,9 @@ test('save failures show an error and release controls', async () => {
   let message;
   a.context.window.alert = value => { message = value; };
   await a.node('#save-button').listeners.click();
-  assert.match(message, /Could not save.*unavailable/);
+  assert.match(a.node('#save-help').textContent, /Could not save.*unavailable/);
+  assert.equal(a.node('#save-progress').hidden, true);
+  assert.equal(a.node('#save-dialog').open, true);
   assert.equal(a.node('#image-button').disabled, false);
   assert.equal(a.node('#location-button').disabled, false);
 });
@@ -580,3 +582,32 @@ test('language toggle translates content, updates its label and persists the sel
   assert.equal(attributes['aria-label'], 'Switch to Traditional Chinese');
   assert.equal(storedLanguage, 'en');
 });
+
+for (const cancel of [false, true]) {
+  test(`save opens immediately and ${cancel ? 'closing cancels delivery' : 'shows preview after rendering'}`, async () => {
+    const a = app(); await settle(); enableMobileExport(a);
+    a.context.document.fonts = { ready: Promise.resolve() };
+    a.node('.current-footer').hidden = false;
+    const frames = [];
+    a.context.window.requestAnimationFrame = callback => frames.push(callback);
+    let finishRender;
+    a.context.window.html2canvas = () => new Promise(resolve => { finishRender = resolve; });
+    const saving = a.node('#save-button').listeners.click();
+    assert.equal(a.node('#save-dialog').open, true);
+    assert.equal(a.node('#save-progress').hidden, false);
+    assert.equal(a.node('#save-preview').hidden, true);
+    assert.equal(a.node('#download-photo').hidden, true);
+    assert.equal(a.node('#share-photo').hidden, true);
+    assert.equal(finishRender, undefined);
+    frames.shift()();
+    frames.shift()();
+    await settle();
+    if (cancel) a.node('#save-dialog').close();
+    finishRender({ toBlob(callback) { callback({}); } });
+    await saving;
+    assert.equal(a.node('#save-progress').hidden, true);
+    assert.equal(a.node('#save-dialog').open, !cancel);
+    assert.equal(a.node('#save-preview').hidden, cancel);
+    assert.equal(a.node('#save-button').disabled, false);
+  });
+}

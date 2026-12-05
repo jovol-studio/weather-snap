@@ -219,3 +219,9 @@ button, select { font: inherit; }
 .photo-zoom-label { display: flex; justify-content: space-between; margin-top: 18px; font-size: 14px; font-weight: 600; }
 #photo-zoom { display: block; width: 100%; min-height: 44px; margin: 4px 0 16px; accent-color: #217dbd; }
 #photo-editor .dialog-actions { flex-wrap: wrap; }
+
+#save-preview[hidden], #save-progress[hidden] { display: none; }
+#save-progress { display: grid; place-items: center; min-height: 160px; }
+.save-spinner { width: 36px; height: 36px; border: 3px solid #dceaf3; border-top-color: #217dbd; border-radius: 50%; animation: save-spin .8s linear infinite; }
+@keyframes save-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .save-spinner { animation: none; } }

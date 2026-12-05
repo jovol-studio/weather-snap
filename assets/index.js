@@ -193,7 +193,15 @@ const saveDialog = document.querySelector("#save-dialog");
 const savePreview = document.querySelector("#save-preview");
 const sharePhotoButton = document.querySelector("#share-photo");
 const saveHelp = document.querySelector("#save-help");
+const saveProgress = document.querySelector("#save-progress");
+const downloadPhotoButton = document.querySelector("#download-photo");
+let exportGeneration = 0;
 let preparedExport = null;
+
+function setExportBusy(busy) {
+  saveProgress.hidden = !busy;
+  saveDialog.setAttribute("aria-busy", String(busy));
+}
 
 function setSaveHelp(message) {
   saveHelp.dataset.i18n = message;
@@ -212,15 +220,19 @@ function downloadPNG(blob, filename) {
 }
 
 function presentExport(blob, filename) {
+  setExportBusy(false);
   const touchDevice = window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
   if (!touchDevice) {
     downloadPNG(blob, filename);
+    if (saveDialog.open) saveDialog.close();
     return;
   }
   if (preparedExport) URL.revokeObjectURL(preparedExport.url);
   const file = new File([blob], filename, { type: "image/png" });
   preparedExport = { blob, file, filename, url: URL.createObjectURL(blob) };
   savePreview.src = preparedExport.url;
+  savePreview.hidden = false;
+  downloadPhotoButton.hidden = false;
   let canSharePhoto = false;
   try {
     canSharePhoto = typeof navigator.share === "function" && !!navigator.canShare?.({ files: [file] });
@@ -230,7 +242,7 @@ function presentExport(blob, filename) {
   setSaveHelp(canSharePhoto
     ? "Tap Save photo to open your phone’s share menu. On iPhone, choose Save Image. On Android, choose a photo app if available."
     : "Touch and hold the image to see your browser’s photo-saving options, or use Download PNG.");
-  saveDialog.showModal();
+  if (!saveDialog.open) saveDialog.showModal();
 }
 
 sharePhotoButton.addEventListener("click", async () => {
@@ -253,6 +265,8 @@ document.querySelector("#download-photo").addEventListener("click", () => {
 });
 document.querySelector("#save-close").addEventListener("click", () => saveDialog.close());
 saveDialog.addEventListener("close", () => {
+  exportGeneration++;
+  setExportBusy(false);
   savePreview.removeAttribute("src");
   if (preparedExport) URL.revokeObjectURL(preparedExport.url);
   preparedExport = null;
@@ -264,6 +278,13 @@ let savingCard = false;
 saveButton.addEventListener("click", async () => {
   if (savingCard || saveButton.disabled) return;
   savingCard = true;
+  const generation = ++exportGeneration;
+  savePreview.hidden = true;
+  sharePhotoButton.hidden = true;
+  downloadPhotoButton.hidden = true;
+  setExportBusy(true);
+  setSaveHelp("Preparing your high-resolution photo…");
+  saveDialog.showModal();
   saveButton.disabled = true;
   saveButton.setAttribute("aria-label", translate("Saving weather card…"));
   imageButton.disabled = true;
@@ -271,6 +292,11 @@ saveButton.addEventListener("click", async () => {
   refreshButton.disabled = true;
   try {
     if (typeof window.html2canvas !== "function") throw new Error("Image export is unavailable. Reload the page and try again.");
+    // Give the modal a paint before starting image decoding and canvas rendering.
+    if (window.requestAnimationFrame) {
+      await new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+    }
+    if (generation !== exportGeneration) return;
     await document.fonts.ready;
     let exportPhoto = null;
     if (!cardPhoto.hidden) {
@@ -348,9 +374,12 @@ saveButton.addEventListener("click", async () => {
       [savedAt.getMonth() + 1, savedAt.getDate(), savedAt.getHours(), savedAt.getMinutes(), savedAt.getSeconds()]
         .map(value => String(value).padStart(2, "0")).join("") +
       String(savedAt.getMilliseconds()).padStart(3, "0");
-    presentExport(blob, `weather-snap-${city}-${timestamp}.png`);
+    if (generation === exportGeneration) presentExport(blob, `weather-snap-${city}-${timestamp}.png`);
   } catch (error) {
-    window.alert(translate(`Could not save the weather card. ${error.message || "Please try again."}`));
+    if (generation === exportGeneration) {
+      setExportBusy(false);
+      setSaveHelp(`Could not save the weather card. ${error.message || "Please try again."}`);
+    }
   } finally {
     savingCard = false;
     saveButton.disabled = currentFooter.hidden;

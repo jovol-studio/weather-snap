@@ -92,7 +92,8 @@
   </dialog>
   <dialog id="save-dialog" aria-labelledby="save-title">
     <h2 id="save-title" data-i18n="Save your weather photo">Save your weather photo</h2>
-    <img id="save-preview" alt="Your weather card ready to save" data-i18n-alt="Your weather card ready to save">
+    <div id="save-progress" hidden aria-hidden="true"><span class="save-spinner"></span></div>
+    <img hidden id="save-preview" alt="Your weather card ready to save" data-i18n-alt="Your weather card ready to save">
     <p id="save-help" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
       <button type="button" id="save-close" data-i18n="Close">Close</button>

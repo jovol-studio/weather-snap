@@ -2,6 +2,7 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Preparing your high-resolution photo…": "正在製作高解像度相片…",
   "Current weather": "目前天氣",
   "Detecting location…": "正在偵測位置…",
   "Detecting your location...": "正在偵測你的位置…",
@@ -168,7 +169,7 @@ const TRADITIONAL_CHINESE = {
   "Honolulu": "檀香山",
   "Melbourne": "墨爾本",
   "Perth": "珀斯",
-  "Sydney": "悉尼",
+  "Sydney": "雪梨",
   "Wellington": "威靈頓",
   "Bogota": "波哥大",
   "Buenos Aires": "布宜諾斯艾利斯",
