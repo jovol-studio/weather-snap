@@ -21,7 +21,7 @@ function element() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#preset-locations', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#preset-locations', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };

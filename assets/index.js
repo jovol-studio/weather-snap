@@ -6,6 +6,12 @@ const apparentTemperature = document.querySelector(".condition [data-celsius]");
 const conditionName = document.querySelector(".condition strong");
 const currentFooter = document.querySelector(".current-footer");
 
+const infoButton = document.querySelector("#info-button");
+const infoDialog = document.querySelector("#info-dialog");
+infoButton.addEventListener("click", () => infoDialog.showModal());
+document.querySelector("#info-close").addEventListener("click", () => infoDialog.close());
+infoDialog.addEventListener("close", () => infoButton.focus());
+
 const LOCATION_KEY = "weather-snap-location";
 const HONG_KONG = {
   name: "Hong Kong",

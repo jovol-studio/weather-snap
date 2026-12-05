@@ -88,9 +88,9 @@ button, select { font: inherit; }
 .location-mark:hover { background: rgba(255, 255, 255, .24); }
 :focus-visible { outline: 3px solid #123d63; outline-offset: 3px; }
 .location-mark:focus-visible { outline-color: white; }
-#location-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
-#location-dialog::backdrop { background: rgba(15, 35, 55, .45); }
-#location-title { margin: 0 0 24px; font-size: 22px; }
+#location-dialog, #info-dialog { width: min(420px, calc(100% - 36px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 24px 80px #123d6340; }
+#location-dialog::backdrop, #info-dialog::backdrop { background: rgba(15, 35, 55, .45); }
+#location-title, #info-title { margin: 0 0 24px; font-size: 22px; }
 #location-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 #location-select { width: 100%; min-height: 46px; padding: 10px; border: 1px solid #bccfdf; border-radius: 8px; background: white; color: var(--ink); font-size: 16px; }
 .location-help { margin: 12px 0 24px; color: #526477; font-size: 14px; line-height: 1.5; }
@@ -107,11 +107,23 @@ button, select { font: inherit; }
     padding: 20px 0;
     touch-action: none;
   }
-  #location-dialog {
+  #location-dialog, #info-dialog {
     max-height: calc(100svh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
   }
-  #location-dialog::backdrop { touch-action: none; }
+  #location-dialog::backdrop, #info-dialog::backdrop { touch-action: none; }
+}
+
+.current-footer { padding-right: 42px; }
+.info-button { position: absolute; right: 18px; bottom: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; cursor: pointer; }
+.info-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.info-button:hover { background: rgba(255, 255, 255, .15); }
+.info-button:focus-visible { outline-color: white; }
+#info-dialog p { color: #526477; font-size: 14px; line-height: 1.6; }
+#info-dialog h3 { margin: 20px 0 8px; font-size: 16px; }
+#info-dialog a { color: #176da8; text-underline-offset: 3px; }
+@media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
+  .info-button { right: 8px; bottom: 6px; }
 }
