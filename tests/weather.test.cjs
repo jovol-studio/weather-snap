@@ -14,6 +14,7 @@ function element() {
   const children = new Map();
   return { textContent: '', innerHTML: '', dataset: {}, hidden: true, value: '', listeners: {},
     classList: { add() {}, remove() {} }, click() { this.clicked = true; }, open: false, childNodes: [], append(...nodes) { this.childNodes.push(...nodes); }, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
+    getBoundingClientRect() { return { width: 404, height: 404 }; },
     removeAttribute(name) { delete this[name]; }, setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelector(selector) { if (!children.has(selector)) children.set(selector, element()); return children.get(selector); },
   };
@@ -58,7 +59,7 @@ test('detected zero coordinates load and render current weather', async () => {
   assert.equal(a.node('#current-city').textContent, 'Detected City, Country');
   assert.equal(a.node('.temperature [data-celsius]').textContent, '25');
   assert.match(a.node('.current-date').textContent, /2026/);
-  assert.match(a.node('.current-date').textContent, /3:15 PM · UTC\+11$/);
+  assert.match(a.node('.current-date').textContent, /3:15 PM UTC\+11$/);
   assert.equal(a.node('#app-notice').hidden, true);
   assert.equal(a.panels[0].hidden, false);
   assert.equal(a.requests[0].hostname, 'api.open-meteo.com');
@@ -223,7 +224,9 @@ test('save exports a PNG, starts a named download and restores controls', async 
     return { toBlob(callback, type) { assert.equal(type, 'image/png'); callback({}); } };
   };
   await a.node('#save-button').listeners.click();
-  assert.equal(renderOptions.scale, 2);
+  assert.equal(renderOptions.scale, 2048 / 404);
+  assert.equal(renderOptions.canvas.width, 2048);
+  assert.equal(renderOptions.canvas.height, 2048);
   assert.equal(download.href, 'blob:export');
   assert.match(download.download, /^weather-snap-detected-city-country-\d{17}\.png$/);
   assert.equal(download.clicked, true);
@@ -409,8 +412,9 @@ test('export logo is embedded PNG data matching the app icon', async () => {
   assert.deepEqual(png, fs.readFileSync('assets/icons/android-chrome-192x192.png'));
 });
 
-for (const withPhoto of [false, true]) {
-  test(`export clone uses only embedded images (photo: ${withPhoto})`, async () => {
+for (const orientation of ['none', 'landscape', 'portrait', 'square']) {
+  const withPhoto = orientation !== 'none';
+  test(`export preserves embedded photo resolution and crop (${orientation})`, async () => {
     const a = app(); await settle();
     a.context.document.fonts = { ready: Promise.resolve() };
     a.context.document.body = { append() {} };
@@ -437,7 +441,11 @@ for (const withPhoto of [false, true]) {
     let exportFinished = false;
     a.context.window.html2canvas = async (card, options) => {
       const actions = { replaceChildren(brand) { this.brand = brand; } };
-      const photo = { hidden: !withPhoto, src: 'blob:local-image', replaceWith(background) { this.background = background; } };
+      const photo = {
+        hidden: !withPhoto, src: 'blob:local-image', style: {},
+        naturalWidth: orientation === "portrait" ? 2000 : 4000, naturalHeight: orientation === "landscape" ? 2000 : 4000,
+        getBoundingClientRect: () => ({ width: 404, height: 404 }), async decode() {},
+      };
       const clone = {
         style: {}, classList: { add() {} }, querySelectorAll: () => [],
         querySelector: selector => selector === '.card-actions' ? actions : photo,
@@ -447,7 +455,15 @@ for (const withPhoto of [false, true]) {
         createElement: () => ({ style: {}, children: [], append(...children) { this.children.push(...children); }, async decode() {} }),
       });
       assert.equal(actions.brand.children[0].src, a.context.window.weatherSnapExportLogo);
-      if (withPhoto) assert.equal(photo.background.style.backgroundImage, `url("${photoData}")`);
+      if (withPhoto) {
+        assert.equal(photo.src, photoData);
+        assert.equal(photo.naturalWidth, orientation === 'portrait' ? 2000 : 4000);
+        assert.equal(photo.style.width, orientation === 'landscape' ? '808px' : '404px');
+        assert.equal(photo.style.height, orientation === 'portrait' ? '808px' : '404px');
+        assert.equal(photo.style.left, orientation === 'landscape' ? '-202px' : '0px');
+        assert.equal(photo.style.top, orientation === 'portrait' ? '-202px' : '0px');
+        assert.equal(photo.style.backgroundImage, undefined);
+      }
       return { toBlob(callback) { exportFinished = true; callback({}); } };
     };
     await a.node('#save-button').listeners.click();

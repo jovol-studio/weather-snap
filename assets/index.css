@@ -48,8 +48,8 @@ body {
 }
 
 .current-heading { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
-.current-heading h2 { margin: 0 0 5px; font: 700 20px/1.3 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.5px; }
-.current-date { margin: 0; color: rgba(255, 255, 255, .74); font-size: 12px; }
+.current-heading h2 { margin: 0 0 5px; font: 700 17px/1.3 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.5px; }
+.current-date { margin: 0; color: rgba(255, 255, 255, .74); font-size: 11px; line-height: 1.5; }
 .location-mark { flex-shrink: 0; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255, 255, 255, .32); border-radius: 12px; background: rgba(255, 255, 255, .12); }
 .location-mark svg { width: 19px; height: 19px; fill: none; stroke: white; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -159,9 +159,9 @@ button, select { font: inherit; }
 }
 
 /* Branding is inserted only into the cloned card used for PNG export. */
-.export-card .card-actions { min-width: 176px; height: 38px; justify-content: flex-end; }
-.export-brand { display: flex; align-items: center; gap: 8px; height: 38px; color: white; font-size: 14px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
-.export-brand img { width: 30px; height: 30px; border-radius: 7px; }
+.export-card .card-actions { min-width: 132px; height: 28px; justify-content: flex-end; }
+.export-brand { display: flex; align-items: center; gap: 6px; height: 28px; color: white; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.export-brand img { width: 22px; height: 22px; border-radius: 5px; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .export-card .current-heading { flex-wrap: wrap; padding-right: 0; gap: 10px; }
   .export-card .current-heading > div:first-child { flex: 1 0 100%; }

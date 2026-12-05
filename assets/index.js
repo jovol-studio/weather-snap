@@ -165,9 +165,19 @@ saveButton.addEventListener("click", async () => {
         reader.readAsDataURL(photoFile);
       });
     }
+    // Render from the original photo at a consistent resolution, independent of screen size.
+    const bounds = weatherCard.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) throw new Error("The weather card is not visible. Please try again.");
+    const exportWidth = 2048;
+    const exportCanvas = document.createElement("canvas");
+    exportCanvas.width = exportWidth;
+    exportCanvas.height = Math.round(exportWidth * bounds.height / bounds.width);
     const canvas = await window.html2canvas(weatherCard, {
+      canvas: exportCanvas,
       backgroundColor: null,
-      scale: 2,
+      width: bounds.width,
+      height: bounds.height,
+      scale: exportWidth / bounds.width,
       logging: false,
       onclone: async (clonedDocument) => {
         const card = clonedDocument.querySelector(".current-card");
@@ -193,11 +203,21 @@ saveButton.addEventListener("click", async () => {
         await logo.decode();
         const photo = card.querySelector("#card-photo");
         if (photo && !photo.hidden) {
-          // The renderer supports background-size: cover, but not object-fit.
-          const background = clonedDocument.createElement("div");
-          background.style.cssText = "position:absolute;inset:0;background-size:cover;background-position:center;";
-          background.style.backgroundImage = `url("${exportPhoto}")`;
-          photo.replaceWith(background);
+          // CSS backgrounds are downsampled to screen pixels by html2canvas before
+          // scaling. Keep an <img> so its full-resolution pixels are drawn directly.
+          // Explicit dimensions reproduce object-fit: cover, which it doesn't support.
+          const box = photo.getBoundingClientRect();
+          photo.src = exportPhoto;
+          await photo.decode();
+          if (!photo.naturalWidth || !photo.naturalHeight) throw new Error("Could not read photo dimensions.");
+          const coverScale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight);
+          const width = photo.naturalWidth * coverScale;
+          const height = photo.naturalHeight * coverScale;
+          Object.assign(photo.style, {
+            width: `${width}px`, height: `${height}px`,
+            left: `${(box.width - width) / 2}px`, top: `${(box.height - height) / 2}px`,
+            right: "auto", bottom: "auto", maxWidth: "none", objectFit: "fill",
+          });
         }
       },
     });
@@ -579,7 +599,7 @@ async function loadWeather(location, id, explanation = "") {
   weatherCard.dataset.weather = weatherIconType(currentCode, current.is_day);
   weatherCard.dataset.period = current.is_day === 0 ? "night" : "day";
   const utcOffset = formatUtcOffset(weather.utc_offset_seconds);
-  currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} · ${formatTime(weather.current.time)}${utcOffset ? ` · ${utcOffset}` : ""}`;
+  currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} ${formatTime(weather.current.time)}${utcOffset ? ` ${utcOffset}` : ""}`;
   currentFooter.innerHTML =
     `<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h13a2.5 2.5 0 1 0-2.4-3.2M3 12h17a2.5 2.5 0 1 1-2.4 3.2M3 16h8"></path></svg> Wind ${Math.round(current.wind_speed_10m)} km/h</span>` +
     `<span>UV index ${Math.round(weather.daily.uv_index_max[0])}</span>` +
