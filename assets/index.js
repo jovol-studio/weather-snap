@@ -523,7 +523,12 @@ saveButton.addEventListener("click", async () => {
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not create the image.")), "image/png");
     });
-    const city = currentCity.textContent.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "weather";
+    const locationNames = renderedLocation
+      ? [renderedLocation.name, renderedLocation.country !== renderedLocation.name ? renderedLocation.country : ""].filter(Boolean)
+      : [];
+    const exportLocationName = locationNames.join(" ") || currentCity.textContent.trim();
+    const city = exportLocationName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "unknown";
     const savedAt = new Date();
     const timestamp = String(savedAt.getFullYear()) +
       [savedAt.getMonth() + 1, savedAt.getDate(), savedAt.getHours(), savedAt.getMinutes(), savedAt.getSeconds()]

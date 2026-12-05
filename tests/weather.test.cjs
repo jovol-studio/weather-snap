@@ -250,7 +250,10 @@ test('background photo picker applies and replaces images, retaining the last ph
 });
 
 test('save exports a PNG, starts a named download and restores controls', async () => {
-  const a = app(); await settle();
+  const a = app({ selection: 'sydney' });
+  a.context.window.weatherSnapTranslate = message => message === 'Sydney, Australia' ? '悉尼，澳洲' : message;
+  await settle();
+  assert.equal(a.node('#current-city').textContent, '悉尼，澳洲');
   a.context.document.fonts = { ready: Promise.resolve() };
   let download;
   a.context.document.body = { append(link) { download = link; } };
@@ -271,7 +274,7 @@ test('save exports a PNG, starts a named download and restores controls', async 
   assert.equal(renderOptions.canvas.width, 2048);
   assert.equal(renderOptions.canvas.height, 2048);
   assert.equal(download.href, 'blob:export');
-  assert.match(download.download, /^weather-snap-detected-city-country-\d{17}\.png$/);
+  assert.match(download.download, /^weather-snap-sydney-australia-\d{17}\.png$/);
   assert.equal(download.clicked, true);
   assert.equal(a.node('#image-button').disabled, false);
   assert.equal(a.node('#location-button').disabled, false);
