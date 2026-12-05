@@ -18,6 +18,7 @@ const imageInput = document.querySelector("#image-input");
 const cardPhoto = document.querySelector("#card-photo");
 const weatherCard = document.querySelector(".current-card");
 let photoUrl = null;
+let photoFile = null;
 let photoRequest = 0;
 
 imageButton.addEventListener("click", () => imageInput.click());
@@ -39,6 +40,7 @@ imageInput.addEventListener("change", async () => {
     cardPhoto.hidden = false;
     weatherCard.classList.add("has-photo");
     photoUrl = nextUrl;
+    photoFile = file;
     if (previousUrl) URL.revokeObjectURL(previousUrl);
   } catch {
     URL.revokeObjectURL(nextUrl);
@@ -63,6 +65,7 @@ refreshButton.addEventListener("click", async () => {
   imageInput.value = "";
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoUrl = null;
+  photoFile = null;
   try {
     if (selectedLocation === "current") await initializeLocation(true);
     else await selectPreset(selectedLocation);
@@ -152,7 +155,16 @@ saveButton.addEventListener("click", async () => {
   try {
     if (typeof window.html2canvas !== "function") throw new Error("Image export is unavailable. Reload the page and try again.");
     await document.fonts.ready;
-    if (!cardPhoto.hidden) await cardPhoto.decode();
+    let exportPhoto = null;
+    if (!cardPhoto.hidden) {
+      await cardPhoto.decode();
+      exportPhoto = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read the background photo."));
+        reader.readAsDataURL(photoFile);
+      });
+    }
     const canvas = await window.html2canvas(weatherCard, {
       backgroundColor: null,
       scale: 2,
@@ -168,7 +180,11 @@ saveButton.addEventListener("click", async () => {
         const brand = clonedDocument.createElement("div");
         brand.className = "export-brand";
         const logo = clonedDocument.createElement("img");
-        logo.src = "assets/icons/android-chrome-192x192.png";
+        // Data URLs remain exportable even when index.html is opened via file://.
+        if (!window.weatherSnapExportLogo?.startsWith("data:image/png;base64,")) {
+          throw new Error("The export logo is unavailable. Reload the page and try again.");
+        }
+        logo.src = window.weatherSnapExportLogo;
         logo.alt = "";
         const brandName = clonedDocument.createElement("span");
         brandName.textContent = "Weather Snap";
@@ -180,7 +196,7 @@ saveButton.addEventListener("click", async () => {
           // The renderer supports background-size: cover, but not object-fit.
           const background = clonedDocument.createElement("div");
           background.style.cssText = "position:absolute;inset:0;background-size:cover;background-position:center;";
-          background.style.backgroundImage = `url("${photo.src}")`;
+          background.style.backgroundImage = `url("${exportPhoto}")`;
           photo.replaceWith(background);
         }
       },

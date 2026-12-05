@@ -47,6 +47,7 @@ function app(options = {}) {
         String(url).includes('/search') ? { results: [{ name: 'Sydney', latitude: -33.8, longitude: 151.2 }] } : weather };
     },
   });
+  vm.runInContext(fs.readFileSync("assets/export-logo.js", "utf8"), context);
   vm.runInContext(`"use strict";\n${source}`, context);
   return { node, panels, requests, saved, context, get detections() { return detections; } };
 }
@@ -400,3 +401,56 @@ test('phones without file sharing show an image preview and manual-save instruct
   assert.equal(a.node('#share-photo').hidden, true);
   assert.match(a.node('#save-help').textContent, /Touch and hold/);
 });
+
+test('export logo is embedded PNG data matching the app icon', async () => {
+  const a = app(); await settle();
+  assert.match(a.context.window.weatherSnapExportLogo, /^data:image\/png;base64,/);
+  const png = Buffer.from(a.context.window.weatherSnapExportLogo.split(',')[1], 'base64');
+  assert.deepEqual(png, fs.readFileSync('assets/icons/android-chrome-192x192.png'));
+});
+
+for (const withPhoto of [false, true]) {
+  test(`export clone uses only embedded images (photo: ${withPhoto})`, async () => {
+    const a = app(); await settle();
+    a.context.document.fonts = { ready: Promise.resolve() };
+    a.context.document.body = { append() {} };
+    a.context.document.createElement = () => ({ click() {}, remove() {} });
+    a.context.URL = class extends URL {
+      static createObjectURL() { return 'blob:local-image'; }
+      static revokeObjectURL() {}
+    };
+    a.context.setTimeout = () => {};
+    const photoData = a.context.window.weatherSnapExportLogo;
+    if (withPhoto) {
+      a.context.Image = class { async decode() {} };
+      a.node('#image-input').files = [{ name: 'photo.png' }];
+      await a.node('#image-input').listeners.change();
+      a.node('#card-photo').decode = async () => {};
+      a.context.FileReader = class {
+        readAsDataURL(file) {
+          assert.equal(file.name, 'photo.png');
+          this.result = photoData;
+          this.onload();
+        }
+      };
+    }
+    let exportFinished = false;
+    a.context.window.html2canvas = async (card, options) => {
+      const actions = { replaceChildren(brand) { this.brand = brand; } };
+      const photo = { hidden: !withPhoto, src: 'blob:local-image', replaceWith(background) { this.background = background; } };
+      const clone = {
+        style: {}, classList: { add() {} }, querySelectorAll: () => [],
+        querySelector: selector => selector === '.card-actions' ? actions : photo,
+      };
+      await options.onclone({
+        querySelector: () => clone,
+        createElement: () => ({ style: {}, children: [], append(...children) { this.children.push(...children); }, async decode() {} }),
+      });
+      assert.equal(actions.brand.children[0].src, a.context.window.weatherSnapExportLogo);
+      if (withPhoto) assert.equal(photo.background.style.backgroundImage, `url("${photoData}")`);
+      return { toBlob(callback) { exportFinished = true; callback({}); } };
+    };
+    await a.node('#save-button').listeners.click();
+    assert.equal(exportFinished, true);
+  });
+}
