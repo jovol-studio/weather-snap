@@ -71,7 +71,7 @@ body {
 .current-footer span { display: inline-flex; align-items: center; gap: 7px; }
 .current-footer svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-@media (max-width: 480px) {
+@media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .app-shell { padding: 20px 0; }
   .current-card { padding: 20px 18px 18px; }
   .current-conditions { gap: 12px; padding: 12px 0 14px; }
@@ -97,3 +97,21 @@ button, select { font: inherit; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .dialog-actions button { min-height: 44px; padding: 10px 16px; border: 1px solid #bccfdf; border-radius: 9px; background: white; color: var(--ink); cursor: pointer; }
 .dialog-actions .primary-button { border-color: #217dbd; background: #217dbd; color: white; }
+
+/* Keep the mobile canvas stationary; the modal can still scroll internally. */
+@media (max-width: 760px), (pointer: coarse) {
+  html { overflow: hidden; overscroll-behavior: none; touch-action: pan-y; }
+  body { position: fixed; inset: 0; min-width: 0; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  .app-shell {
+    width: min(660px, calc(100% - 36px), calc(100svh - 40px));
+    padding: 20px 0;
+    touch-action: none;
+  }
+  #location-dialog {
+    max-height: calc(100svh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  #location-dialog::backdrop { touch-action: none; }
+}
