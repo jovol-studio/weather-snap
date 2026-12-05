@@ -3,6 +3,7 @@ const notice = document.querySelector("#app-notice");
 const currentDate = document.querySelector(".current-date");
 const temperature = document.querySelector(".temperature [data-celsius]");
 const apparentTemperature = document.querySelector(".condition [data-celsius]");
+const conditionIcon = document.querySelector("#condition-icon");
 const conditionName = document.querySelector(".condition strong");
 const currentFooter = document.querySelector(".current-footer");
 
@@ -11,6 +12,143 @@ const infoDialog = document.querySelector("#info-dialog");
 infoButton.addEventListener("click", () => infoDialog.showModal());
 document.querySelector("#info-close").addEventListener("click", () => infoDialog.close());
 infoDialog.addEventListener("close", () => infoButton.focus());
+
+const imageButton = document.querySelector("#image-button");
+const imageInput = document.querySelector("#image-input");
+const cardPhoto = document.querySelector("#card-photo");
+const weatherCard = document.querySelector(".current-card");
+let photoUrl = null;
+let photoRequest = 0;
+
+imageButton.addEventListener("click", () => imageInput.click());
+imageInput.addEventListener("change", async () => {
+  const file = imageInput.files?.[0];
+  if (!file) return;
+  const id = ++photoRequest;
+  const nextUrl = URL.createObjectURL(file);
+  try {
+    const preview = new Image();
+    preview.src = nextUrl;
+    await preview.decode();
+    if (id !== photoRequest) {
+      URL.revokeObjectURL(nextUrl);
+      return;
+    }
+    const previousUrl = photoUrl;
+    cardPhoto.src = nextUrl;
+    cardPhoto.hidden = false;
+    weatherCard.classList.add("has-photo");
+    photoUrl = nextUrl;
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+  } catch {
+    URL.revokeObjectURL(nextUrl);
+    if (id === photoRequest) window.alert("Could not open this image. Please choose a JPG, PNG or another supported image.");
+  } finally {
+    if (id === photoRequest) imageInput.value = "";
+  }
+});
+
+const refreshButton = document.querySelector("#refresh-button");
+let refreshing = false;
+refreshButton.addEventListener("click", async () => {
+  if (refreshing || savingCard) return;
+  refreshing = true;
+  refreshButton.disabled = true;
+  refreshButton.setAttribute("aria-busy", "true");
+  // Invalidate any photo still being decoded so it cannot reappear later.
+  photoRequest += 1;
+  cardPhoto.hidden = true;
+  cardPhoto.removeAttribute("src");
+  weatherCard.classList.remove("has-photo");
+  imageInput.value = "";
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = null;
+  try {
+    if (selectedLocation === "current") await initializeLocation(true);
+    else await selectPreset(selectedLocation);
+  } finally {
+    refreshing = false;
+    refreshButton.disabled = savingCard;
+    refreshButton.setAttribute("aria-busy", "false");
+  }
+});
+
+const saveButton = document.querySelector("#save-button");
+let savingCard = false;
+
+saveButton.addEventListener("click", async () => {
+  if (savingCard || saveButton.disabled) return;
+  savingCard = true;
+  saveButton.disabled = true;
+  saveButton.setAttribute("aria-label", "Saving weather card…");
+  imageButton.disabled = true;
+  locationButton.disabled = true;
+  refreshButton.disabled = true;
+  try {
+    if (typeof window.html2canvas !== "function") throw new Error("Image export is unavailable. Reload the page and try again.");
+    await document.fonts.ready;
+    if (!cardPhoto.hidden) await cardPhoto.decode();
+    const canvas = await window.html2canvas(weatherCard, {
+      backgroundColor: null,
+      scale: 2,
+      logging: false,
+      onclone: async (clonedDocument) => {
+        const card = clonedDocument.querySelector(".current-card");
+        // Hide controls without changing the card's layout.
+        card.querySelectorAll("button, input").forEach(control => { control.style.visibility = "hidden"; });
+        card.style.boxShadow = "none";
+        card.style.borderRadius = "0";
+        card.classList.add("export-card");
+        const actions = card.querySelector(".card-actions");
+        const brand = clonedDocument.createElement("div");
+        brand.className = "export-brand";
+        const logo = clonedDocument.createElement("img");
+        logo.src = "assets/icons/android-chrome-192x192.png";
+        logo.alt = "";
+        const brandName = clonedDocument.createElement("span");
+        brandName.textContent = "Weather Snap";
+        brand.append(logo, brandName);
+        actions.replaceChildren(brand);
+        await logo.decode();
+        const photo = card.querySelector("#card-photo");
+        if (photo && !photo.hidden) {
+          // The renderer supports background-size: cover, but not object-fit.
+          const background = clonedDocument.createElement("div");
+          background.style.cssText = "position:absolute;inset:0;background-size:cover;background-position:center;";
+          background.style.backgroundImage = `url("${photo.src}")`;
+          photo.replaceWith(background);
+        }
+      },
+    });
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not create the image.")), "image/png");
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const city = currentCity.textContent.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "weather";
+    link.href = url;
+    const savedAt = new Date();
+    const timestamp = String(savedAt.getFullYear()) +
+      [savedAt.getMonth() + 1, savedAt.getDate(), savedAt.getHours(), savedAt.getMinutes(), savedAt.getSeconds()]
+        .map(value => String(value).padStart(2, "0")).join("") +
+      String(savedAt.getMilliseconds()).padStart(3, "0");
+    link.download = `weather-snap-${city}-${timestamp}.png`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Give mobile browsers time to start the download before releasing it.
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    window.alert(`Could not save the weather card. ${error.message || "Please try again."}`);
+  } finally {
+    savingCard = false;
+    saveButton.disabled = currentFooter.hidden;
+    saveButton.setAttribute("aria-label", "Save weather card as PNG");
+    imageButton.disabled = false;
+    locationButton.disabled = false;
+    refreshButton.disabled = refreshing;
+  }
+});
 
 const LOCATION_KEY = "weather-snap-location";
 const HONG_KONG = {
@@ -21,34 +159,99 @@ const HONG_KONG = {
 };
 
 const PRESET_LOCATIONS = {
-  sydney: { name: "Sydney", country: "Australia", latitude: -33.8688, longitude: 151.2093 },
-  melbourne: { name: "Melbourne", country: "Australia", latitude: -37.8136, longitude: 144.9631 },
-  brisbane: { name: "Brisbane", country: "Australia", latitude: -27.4698, longitude: 153.0251 },
-  perth: { name: "Perth", country: "Australia", latitude: -31.9505, longitude: 115.8605 },
-  adelaide: { name: "Adelaide", country: "Australia", latitude: -34.9285, longitude: 138.6007 },
-  hongkong: HONG_KONG,
-  singapore: { name: "Singapore", country: "Singapore", latitude: 1.3521, longitude: 103.8198 },
-  london: { name: "London", country: "United Kingdom", latitude: 51.5074, longitude: -0.1278 },
-  newyork: { name: "New York", country: "United States", latitude: 40.7128, longitude: -74.0060 },
-  tokyo: { name: "Tokyo", country: "Japan", latitude: 35.6762, longitude: 139.6503 },
+  accra: {"name": "Accra", "country": "Ghana", "latitude": 5.6037, "longitude": -0.187, "continent": "Africa"},
+  cairo: {"name": "Cairo", "country": "Egypt", "latitude": 30.0444, "longitude": 31.2357, "continent": "Africa"},
+  capetown: {"name": "Cape Town", "country": "South Africa", "latitude": -33.9249, "longitude": 18.4241, "continent": "Africa"},
+  casablanca: {"name": "Casablanca", "country": "Morocco", "latitude": 33.5731, "longitude": -7.5898, "continent": "Africa"},
+  johannesburg: {"name": "Johannesburg", "country": "South Africa", "latitude": -26.2041, "longitude": 28.0473, "continent": "Africa"},
+  lagos: {"name": "Lagos", "country": "Nigeria", "latitude": 6.5244, "longitude": 3.3792, "continent": "Africa"},
+  nairobi: {"name": "Nairobi", "country": "Kenya", "latitude": -1.2921, "longitude": 36.8219, "continent": "Africa"},
+  tunis: {"name": "Tunis", "country": "Tunisia", "latitude": 36.8065, "longitude": 10.1815, "continent": "Africa"},
+  bangkok: {"name": "Bangkok", "country": "Thailand", "latitude": 13.7563, "longitude": 100.5018, "continent": "Asia"},
+  beijing: {"name": "Beijing", "country": "China", "latitude": 39.9042, "longitude": 116.4074, "continent": "Asia"},
+  delhi: {"name": "Delhi", "country": "India", "latitude": 28.6139, "longitude": 77.209, "continent": "Asia"},
+  dubai: {"name": "Dubai", "country": "United Arab Emirates", "latitude": 25.2048, "longitude": 55.2708, "continent": "Asia"},
+  hongkong: {"name": "Hong Kong", "country": "Hong Kong", "latitude": 22.3193, "longitude": 114.1694, "continent": "Asia"},
+  jakarta: {"name": "Jakarta", "country": "Indonesia", "latitude": -6.2088, "longitude": 106.8456, "continent": "Asia"},
+  kualalumpur: {"name": "Kuala Lumpur", "country": "Malaysia", "latitude": 3.139, "longitude": 101.6869, "continent": "Asia"},
+  manila: {"name": "Manila", "country": "Philippines", "latitude": 14.5995, "longitude": 120.9842, "continent": "Asia"},
+  mumbai: {"name": "Mumbai", "country": "India", "latitude": 19.076, "longitude": 72.8777, "continent": "Asia"},
+  osaka: {"name": "Osaka", "country": "Japan", "latitude": 34.6937, "longitude": 135.5023, "continent": "Asia"},
+  seoul: {"name": "Seoul", "country": "South Korea", "latitude": 37.5665, "longitude": 126.978, "continent": "Asia"},
+  shanghai: {"name": "Shanghai", "country": "China", "latitude": 31.2304, "longitude": 121.4737, "continent": "Asia"},
+  singapore: {"name": "Singapore", "country": "Singapore", "latitude": 1.3521, "longitude": 103.8198, "continent": "Asia"},
+  taipei: {"name": "Taipei", "country": "Taiwan", "latitude": 25.033, "longitude": 121.5654, "continent": "Asia"},
+  tokyo: {"name": "Tokyo", "country": "Japan", "latitude": 35.6762, "longitude": 139.6503, "continent": "Asia"},
+  amsterdam: {"name": "Amsterdam", "country": "Netherlands", "latitude": 52.3676, "longitude": 4.9041, "continent": "Europe"},
+  athens: {"name": "Athens", "country": "Greece", "latitude": 37.9838, "longitude": 23.7275, "continent": "Europe"},
+  barcelona: {"name": "Barcelona", "country": "Spain", "latitude": 41.3874, "longitude": 2.1686, "continent": "Europe"},
+  berlin: {"name": "Berlin", "country": "Germany", "latitude": 52.52, "longitude": 13.405, "continent": "Europe"},
+  copenhagen: {"name": "Copenhagen", "country": "Denmark", "latitude": 55.6761, "longitude": 12.5683, "continent": "Europe"},
+  dublin: {"name": "Dublin", "country": "Ireland", "latitude": 53.3498, "longitude": -6.2603, "continent": "Europe"},
+  lisbon: {"name": "Lisbon", "country": "Portugal", "latitude": 38.7223, "longitude": -9.1393, "continent": "Europe"},
+  london: {"name": "London", "country": "United Kingdom", "latitude": 51.5074, "longitude": -0.1278, "continent": "Europe"},
+  madrid: {"name": "Madrid", "country": "Spain", "latitude": 40.4168, "longitude": -3.7038, "continent": "Europe"},
+  paris: {"name": "Paris", "country": "France", "latitude": 48.8566, "longitude": 2.3522, "continent": "Europe"},
+  rome: {"name": "Rome", "country": "Italy", "latitude": 41.9028, "longitude": 12.4964, "continent": "Europe"},
+  stockholm: {"name": "Stockholm", "country": "Sweden", "latitude": 59.3293, "longitude": 18.0686, "continent": "Europe"},
+  vienna: {"name": "Vienna", "country": "Austria", "latitude": 48.2082, "longitude": 16.3738, "continent": "Europe"},
+  zurich: {"name": "Zurich", "country": "Switzerland", "latitude": 47.3769, "longitude": 8.5417, "continent": "Europe"},
+  chicago: {"name": "Chicago", "country": "United States", "latitude": 41.8781, "longitude": -87.6298, "continent": "North America"},
+  losangeles: {"name": "Los Angeles", "country": "United States", "latitude": 34.0522, "longitude": -118.2437, "continent": "North America"},
+  mexicocity: {"name": "Mexico City", "country": "Mexico", "latitude": 19.4326, "longitude": -99.1332, "continent": "North America"},
+  miami: {"name": "Miami", "country": "United States", "latitude": 25.7617, "longitude": -80.1918, "continent": "North America"},
+  montreal: {"name": "Montreal", "country": "Canada", "latitude": 45.5017, "longitude": -73.5673, "continent": "North America"},
+  newyork: {"name": "New York", "country": "United States", "latitude": 40.7128, "longitude": -74.006, "continent": "North America"},
+  sanfrancisco: {"name": "San Francisco", "country": "United States", "latitude": 37.7749, "longitude": -122.4194, "continent": "North America"},
+  seattle: {"name": "Seattle", "country": "United States", "latitude": 47.6062, "longitude": -122.3321, "continent": "North America"},
+  toronto: {"name": "Toronto", "country": "Canada", "latitude": 43.6532, "longitude": -79.3832, "continent": "North America"},
+  vancouver: {"name": "Vancouver", "country": "Canada", "latitude": 49.2827, "longitude": -123.1207, "continent": "North America"},
+  adelaide: {"name": "Adelaide", "country": "Australia", "latitude": -34.9285, "longitude": 138.6007, "continent": "Oceania"},
+  auckland: {"name": "Auckland", "country": "New Zealand", "latitude": -36.8485, "longitude": 174.7633, "continent": "Oceania"},
+  brisbane: {"name": "Brisbane", "country": "Australia", "latitude": -27.4698, "longitude": 153.0251, "continent": "Oceania"},
+  canberra: {"name": "Canberra", "country": "Australia", "latitude": -35.2809, "longitude": 149.13, "continent": "Oceania"},
+  christchurch: {"name": "Christchurch", "country": "New Zealand", "latitude": -43.5321, "longitude": 172.6362, "continent": "Oceania"},
+  darwin: {"name": "Darwin", "country": "Australia", "latitude": -12.4634, "longitude": 130.8456, "continent": "Oceania"},
+  goldcoast: {"name": "Gold Coast", "country": "Australia", "latitude": -28.0167, "longitude": 153.4, "continent": "Oceania"},
+  hobart: {"name": "Hobart", "country": "Australia", "latitude": -42.8821, "longitude": 147.3272, "continent": "Oceania"},
+  honolulu: {"name": "Honolulu", "country": "United States", "latitude": 21.3099, "longitude": -157.8581, "continent": "Oceania"},
+  melbourne: {"name": "Melbourne", "country": "Australia", "latitude": -37.8136, "longitude": 144.9631, "continent": "Oceania"},
+  perth: {"name": "Perth", "country": "Australia", "latitude": -31.9505, "longitude": 115.8605, "continent": "Oceania"},
+  sydney: {"name": "Sydney", "country": "Australia", "latitude": -33.8688, "longitude": 151.2093, "continent": "Oceania"},
+  wellington: {"name": "Wellington", "country": "New Zealand", "latitude": -41.2865, "longitude": 174.7762, "continent": "Oceania"},
+  bogota: {"name": "Bogota", "country": "Colombia", "latitude": 4.711, "longitude": -74.0721, "continent": "South America"},
+  buenosaires: {"name": "Buenos Aires", "country": "Argentina", "latitude": -34.6037, "longitude": -58.3816, "continent": "South America"},
+  lima: {"name": "Lima", "country": "Peru", "latitude": -12.0464, "longitude": -77.0428, "continent": "South America"},
+  riodejaneiro: {"name": "Rio de Janeiro", "country": "Brazil", "latitude": -22.9068, "longitude": -43.1729, "continent": "South America"},
+  santiago: {"name": "Santiago", "country": "Chile", "latitude": -33.4489, "longitude": -70.6693, "continent": "South America"},
+  saopaulo: {"name": "São Paulo", "country": "Brazil", "latitude": -23.5505, "longitude": -46.6333, "continent": "South America"},
 };
 const SELECTION_KEY = "weather-snap-selection";
 const locationButton = document.querySelector("#location-button");
 const locationDialog = document.querySelector("#location-dialog");
 const locationSelect = document.querySelector("#location-select");
 const locationForm = document.querySelector("#location-form");
-const presetOptions = document.querySelector("#preset-locations");
 let selectedLocation = "current";
 try {
   const savedSelection = localStorage.getItem(SELECTION_KEY);
   if (Object.hasOwn(PRESET_LOCATIONS, savedSelection)) selectedLocation = savedSelection;
 } catch { /* Browser storage is optional. */ }
 
-for (const [key, location] of Object.entries(PRESET_LOCATIONS)) {
-  const option = document.createElement("option");
-  option.value = key;
-  option.textContent = locationLabel(location);
-  presetOptions.append(option);
+const continents = [...new Set(Object.values(PRESET_LOCATIONS).map(location => location.continent))]
+  .sort((a, b) => a.localeCompare(b, "en"));
+for (const continent of continents) {
+  const group = document.createElement("optgroup");
+  group.label = continent;
+  const cities = Object.entries(PRESET_LOCATIONS)
+    .filter(([, location]) => location.continent === continent)
+    .sort(([, a], [, b]) => a.name.localeCompare(b.name, "en"));
+  for (const [key, location] of cities) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = locationLabel(location);
+    group.append(option);
+  }
+  locationSelect.append(group);
 }
 
 function saveSelection(selection) {
@@ -98,6 +301,7 @@ function setStatus(message) {
 
 function beginRequest(message) {
   requestId += 1;
+  saveButton.disabled = true;
   currentDate.textContent = "";
   weatherPanels.forEach((panel) => { panel.hidden = true; });
   setStatus(message);
@@ -110,11 +314,11 @@ function showError(error, id) {
   setStatus(error.message || "Could not load weather. Please try again.");
 }
 
-async function fetchJSON(url, timeout = 12000) {
+async function fetchJSON(url, timeout = 12000, cache = "default") {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, { signal: controller.signal, cache });
     if (!response.ok) {
       throw new Error(response.status === 429
         ? "Weather service is busy. Please try again shortly."
@@ -135,19 +339,66 @@ function validLocation(location) {
     Number.isFinite(location?.longitude) && Math.abs(location.longitude) <= 180;
 }
 
-function weatherDescription(code) {
-  if (code === 0) return "Clear sky";
-  if (code === 1) return "Mostly clear";
-  if (code === 2) return "Partly cloudy";
-  if (code === 3) return "Overcast";
-  if ([45, 48].includes(code)) return "Foggy";
-  if ([51, 53, 55, 56, 57].includes(code)) return "Drizzle";
-  if ([61, 63, 65, 66, 67].includes(code)) return "Rain";
-  if ([71, 73, 75, 77].includes(code)) return "Snow";
-  if ([80, 81, 82].includes(code)) return "Rain showers";
-  if ([85, 86].includes(code)) return "Snow showers";
-  if ([95, 96, 99].includes(code)) return "Thunderstorms";
-  return "Unknown conditions";
+function weatherDescription(code, isDay) {
+  const descriptions = {
+    0: isDay === 0 ? "Clear night" : "Clear sky", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast",
+    45: "Foggy", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
+    56: "Light freezing drizzle", 57: "Heavy freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
+    66: "Light freezing rain", 67: "Heavy freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow",
+    77: "Snow grains", 80: "Light rain showers", 81: "Rain showers", 82: "Heavy rain showers",
+    85: "Light snow showers", 86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm with hail",
+    97: "Heavy thunderstorm", 99: "Thunderstorm with heavy hail",
+  };
+  return descriptions[code] || "Unknown conditions";
+}
+
+function weatherIconType(code, isDay) {
+  if (code === 0) return isDay === 0 ? "clear-night" : isDay === 1 ? "sunny" : "unknown";
+  if (code === 1 || code === 2) return isDay === 0 ? "partly-cloudy-night" : isDay === 1 ? "partly-cloudy-day" : "cloudy";
+  if (code === 3) return "cloudy";
+  if ([45, 48].includes(code)) return "fog";
+  if ([56, 57, 66, 67].includes(code)) return "freezing-rain";
+  if ([51, 53, 55].includes(code)) return "drizzle";
+  if ([61, 80].includes(code)) return "light-rain";
+  if ([63, 81].includes(code)) return "rain";
+  if ([65, 82].includes(code)) return "heavy-rain";
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "snow";
+  if ([96, 99].includes(code)) return "thunderstorm-hail";
+  if ([95, 97].includes(code)) return "thunderstorm";
+  return "unknown";
+}
+
+function renderWeatherIcon(code, isDay) {
+  const type = weatherIconType(code, isDay);
+  const sun = '<g fill="#ffe2a3" stroke="#ffe2a3"><circle cx="50" cy="50" r="19"/><path d="M50 8v11m0 62v11M8 50h11m62 0h11M20 20l8 8m44 44 8 8m0-60-8 8M28 72l-8 8"/></g>';
+  // A crescent is a night symbol, not a calculated lunar phase.
+  const moon = '<path fill="#fff0c2" stroke="#fff0c2" d="M66 18a32 32 0 1 0 16 51A31 31 0 0 1 66 18Z"/>';
+  const cloud = '<path fill="#edf4fc" stroke="#d6e4f2" d="M24 65a15 15 0 1 1 1-30 23 23 0 0 1 44 4 13 13 0 1 1 7 26Z"/>';
+  const rain = (count, length) => `<g stroke="#a9dfff">${Array.from({ length: count }, (_, i) => {
+    const x = 26 + i * (48 / Math.max(1, count - 1));
+    return `<path d="M${x} 75l-4 ${length}"/>`;
+  }).join("")}</g>`;
+  const snow = '<g stroke="#e8f6ff"><path d="M26 76v14m-6-10 12 6m0-6-12 6M50 76v14m-6-10 12 6m0-6-12 6M74 76v14m-6-10 12 6m0-6-12 6"/></g>';
+  const lightning = '<path fill="#ffe2a3" stroke="#ffe2a3" d="m52 62-14 18h12l-5 15 20-23H53l7-10Z"/>';
+  const icons = {
+    sunny: sun,
+    "clear-night": moon + '<path stroke="#fff0c2" d="M26 16v8m-4-4h8m52 10v8m-4-4h8"/>',
+    "partly-cloudy-day": `<g transform="translate(31,-9) scale(.67)">${sun}</g>${cloud}`,
+    "partly-cloudy-night": `<g transform="translate(26,-9) scale(.7)">${moon}</g>${cloud}`,
+    cloudy: cloud,
+    fog: cloud + '<path stroke="#d6e4f2" d="M18 75h64M25 85h50M32 95h36"/>',
+    drizzle: cloud + rain(3, 3),
+    "light-rain": cloud + rain(2, 9),
+    rain: cloud + rain(3, 12),
+    "heavy-rain": cloud + rain(5, 17),
+    "freezing-rain": cloud + rain(2, 12) + '<path stroke="#e8f6ff" d="M50 76v16m-6-12 12 8m0-8-12 8"/>',
+    snow: cloud + snow,
+    thunderstorm: cloud + lightning,
+    "thunderstorm-hail": cloud + lightning + '<g fill="#e8f6ff" stroke="none"><circle cx="25" cy="80" r="4"/><circle cx="77" cy="80" r="4"/><circle cx="70" cy="92" r="3"/></g>',
+    unknown: '<circle cx="50" cy="50" r="30" stroke="#d6e4f2"/><path stroke="#d6e4f2" d="M40 39a10 10 0 0 1 20 0c0 8-10 8-10 17m0 9v2"/>',
+  };
+  conditionIcon.dataset.weather = type;
+  conditionIcon.innerHTML = icons[type];
 }
 
 function formatTime(isoTime) {
@@ -232,13 +483,13 @@ async function loadWeather(location, id, explanation = "") {
   url.search = new URLSearchParams({
     latitude: String(location.latitude),
     longitude: String(location.longitude),
-    current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+    current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day",
     daily: "uv_index_max",
     timezone: "auto",
     forecast_days: "1",
   });
 
-  const weather = await fetchJSON(url);
+  const weather = await fetchJSON(url, 12000, "no-store");
   if (id !== requestId) return false;
   if (!weather.current || !Number.isFinite(weather.current.temperature_2m) ||
       !weather.daily?.uv_index_max?.length) {
@@ -249,7 +500,10 @@ async function loadWeather(location, id, explanation = "") {
   const currentCode = current.weather_code;
   temperature.dataset.celsius = current.temperature_2m;
   apparentTemperature.dataset.celsius = current.apparent_temperature;
-  conditionName.textContent = weatherDescription(currentCode);
+  conditionName.textContent = weatherDescription(currentCode, current.is_day);
+  renderWeatherIcon(currentCode, current.is_day);
+  weatherCard.dataset.weather = weatherIconType(currentCode, current.is_day);
+  weatherCard.dataset.period = current.is_day === 0 ? "night" : "day";
   const utcOffset = formatUtcOffset(weather.utc_offset_seconds);
   currentDate.textContent = `${formatDate(weather.current.time.slice(0, 10))} · ${formatTime(weather.current.time)}${utcOffset ? ` · ${utcOffset}` : ""}`;
   currentFooter.innerHTML =
@@ -260,10 +514,11 @@ async function loadWeather(location, id, explanation = "") {
   setStatus(explanation);
   renderTemperatures();
   weatherPanels.forEach((panel) => { panel.hidden = false; });
+  saveButton.disabled = savingCard;
   return true;
 }
 
-async function initializeLocation() {
+async function initializeLocation(refresh = false) {
   const id = beginRequest("Detecting your location...");
   const saved = getSavedLocation();
   try {
@@ -274,7 +529,7 @@ async function initializeLocation() {
       if (!navigator.geolocation) throw new Error("This browser does not support location detection.");
       const position = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject,
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 300000 });
       });
       location = { latitude: position.coords.latitude, longitude: position.coords.longitude, source: "detected" };
     } catch (error) {

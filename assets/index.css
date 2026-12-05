@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 
 body {
-  min-width: 320px;
+  min-width: 360px;
   min-height: 100vh;
   margin: 0;
   background:
@@ -24,7 +24,7 @@ body {
     #f5faff;
 }
 
-.app-shell { width: min(660px, calc(100% - 36px)); margin: 0 auto; padding: 32px 0; }
+.app-shell { min-width: 324px; width: min(660px, calc(100% - 36px)); margin: 0 auto; padding: 32px 0; }
 [hidden] { display: none !important; }
 .notice { position: relative; z-index: 1; margin: 16px 0 0; color: white; font-size: 14px; line-height: 1.5; }
 .current-card { overflow: hidden; border: 1px solid #55a7e0; border-radius: 20px; box-shadow: 0 10px 28px rgba(92, 63, 40, .035); }
@@ -36,8 +36,14 @@ body {
   aspect-ratio: 1 / 1;
   min-height: 0;
   padding: 26px 30px 20px;
-  border-color: #55a7e0;
-  background: linear-gradient(125deg, #61b7ef 0%, #399cde 54%, #2988ce 100%);
+  --weather-start: #61b7ef;
+  --weather-middle: #399cde;
+  --weather-end: #2988ce;
+  --night-shade: 0;
+  border-color: var(--weather-middle);
+  background:
+    linear-gradient(rgba(5, 12, 32, var(--night-shade)), rgba(5, 12, 32, var(--night-shade))),
+    linear-gradient(125deg, var(--weather-start) 0%, var(--weather-middle) 54%, var(--weather-end) 100%);
   color: #fff;
 }
 
@@ -47,14 +53,14 @@ body {
 .location-mark { flex-shrink: 0; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255, 255, 255, .32); border-radius: 12px; background: rgba(255, 255, 255, .12); }
 .location-mark svg { width: 19px; height: 19px; fill: none; stroke: white; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.current-conditions { margin-top: auto; position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 16px 0 20px; }
-.temperature { font: 500 82px/.9 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -7px; }
-.temperature .degree { font-size: .68em; vertical-align: 13px; }
-.condition { display: flex; align-items: center; gap: 12px; }
-.sun-icon { width: 54px; height: 54px; fill: #ffe2a3; stroke: #ffe2a3; stroke-width: 5; stroke-linecap: round; }
-.condition div { display: grid; gap: 5px; }
-.condition strong { font-size: 14px; }
-.condition div span { color: rgba(255, 255, 255, .73); font-size: 12px; }
+.current-conditions { margin-top: auto; position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0 10px; }
+.temperature { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; font: 500 82px/1 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.045em; }
+.temperature .degree { font-size: .32em; font-weight: 700; line-height: 1; letter-spacing: 0; color: rgba(255, 255, 255, .9); }
+.condition { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.condition-icon { width: 68px; height: 68px; flex-shrink: 0; fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.condition div { display: grid; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.condition strong { font-size: 18px; line-height: 1.25; }
+.condition div span { color: rgba(255, 255, 255, .73); font-size: 14px; line-height: 1.4; }
 
 .current-footer {
   position: relative;
@@ -74,12 +80,12 @@ body {
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .app-shell { padding: 20px 0; }
   .current-card { padding: 20px 18px 18px; }
-  .current-conditions { gap: 12px; padding: 12px 0 14px; }
-  .temperature { font-size: clamp(52px, 16vw, 70px); letter-spacing: -4px; }
+  .current-conditions { gap: 12px; padding: 12px 0 8px; }
+  .temperature { font-size: clamp(52px, 16vw, 70px); gap: 5px; }
   .condition { gap: 8px; }
-  .condition strong { font-size: 12px; }
-  .condition div span { font-size: 11px; }
-  .sun-icon { width: 36px; height: 36px; flex-shrink: 0; }
+  .condition strong { font-size: 15px; }
+  .condition div span { font-size: 12px; }
+  .condition-icon { width: 46px; height: 46px; flex-shrink: 0; }
   .current-footer { gap: 9px 16px; }
 }
 
@@ -99,11 +105,11 @@ button, select { font: inherit; }
 .dialog-actions .primary-button { border-color: #217dbd; background: #217dbd; color: white; }
 
 /* Keep the mobile canvas stationary; the modal can still scroll internally. */
-@media (max-width: 760px), (pointer: coarse) {
+@media (pointer: coarse) {
   html { overflow: hidden; overscroll-behavior: none; touch-action: pan-y; }
-  body { position: fixed; inset: 0; min-width: 0; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; min-width: 360px; min-height: 0; overflow: hidden; overscroll-behavior: none; }
   .app-shell {
-    width: min(660px, calc(100% - 36px), calc(100svh - 40px));
+    width: min(660px, calc(100% - 36px), max(324px, calc(100svh - 40px)));
     padding: 20px 0;
     touch-action: none;
   }
@@ -127,3 +133,64 @@ button, select { font: inherit; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
   .info-button { right: 8px; bottom: 6px; }
 }
+
+.card-actions { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
+.current-heading > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
+.current-card.has-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)); pointer-events: none; z-index: 1; }
+.has-photo .current-date, .has-photo .condition div span { color: rgba(255, 255, 255, .95); }
+.has-photo .current-heading, .has-photo .current-conditions, .has-photo .current-footer { text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+
+.location-mark:disabled { opacity: .45; cursor: default; }
+.location-mark:disabled:hover { background: rgba(255, 255, 255, .12); }
+
+@media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
+  .current-heading { flex-wrap: wrap; gap: 10px; }
+  .current-heading > div:first-child { flex: 1 0 100%; }
+  .card-actions { margin-left: auto; }
+}
+
+/* Branding is inserted only into the cloned card used for PNG export. */
+.export-card .card-actions { min-width: 176px; height: 38px; justify-content: flex-end; }
+.export-brand { display: flex; align-items: center; gap: 8px; height: 38px; color: white; font-size: 14px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.export-brand img { width: 30px; height: 30px; border-radius: 7px; }
+@media (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
+  .export-card .card-actions { order: -1; }
+}
+
+/* Weather-driven gradients remain behind any selected photo. */
+.current-card[data-weather="sunny"] {
+  --weather-start: #599eb8; --weather-middle: #328bc3; --weather-end: #2369a5;
+}
+.current-card[data-weather="partly-cloudy-day"] {
+  --weather-start: #7198ad; --weather-middle: #537f9d; --weather-end: #386584;
+}
+.current-card[data-weather="cloudy"] {
+  --weather-start: #788896; --weather-middle: #5d7082; --weather-end: #42556c;
+}
+.current-card[data-weather="fog"] {
+  --weather-start: #858e91; --weather-middle: #6b787c; --weather-end: #505f68;
+}
+.current-card[data-weather="drizzle"],
+.current-card[data-weather="light-rain"] {
+  --weather-start: #5b929c; --weather-middle: #437482; --weather-end: #305566;
+}
+.current-card[data-weather="rain"],
+.current-card[data-weather="heavy-rain"] {
+  --weather-start: #4d6c8c; --weather-middle: #344c6e; --weather-end: #243550;
+}
+.current-card[data-weather="snow"],
+.current-card[data-weather="freezing-rain"] {
+  --weather-start: #719da8; --weather-middle: #537f93; --weather-end: #3c607e;
+}
+.current-card[data-weather="thunderstorm"],
+.current-card[data-weather="thunderstorm-hail"] {
+  --weather-start: #655979; --weather-middle: #453c5d; --weather-end: #2b2842;
+}
+.current-card[data-weather="clear-night"] {
+  --weather-start: #344a7a; --weather-middle: #24315a; --weather-end: #131c3c;
+}
+.current-card[data-weather="partly-cloudy-night"] {
+  --weather-start: #53617c; --weather-middle: #394661; --weather-end: #232e48;
+}
+.current-card[data-period="night"] { --night-shade: .22; }

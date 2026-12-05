@@ -7,21 +7,21 @@ const weather = {
   timezone: "Australia/Sydney",
   utc_offset_seconds: 39600,
   current: { time: '2026-12-03T15:15', temperature_2m: 24.6, apparent_temperature: 25,
-    weather_code: 2, relative_humidity_2m: 50, wind_speed_10m: 10, visibility: 16000, precipitation: 0 },
+    weather_code: 2, is_day: 1, relative_humidity_2m: 50, wind_speed_10m: 10, visibility: 16000, precipitation: 0 },
   daily: { sunset: ['2026-12-03T20:00'], uv_index_max: [5], weather_code: [2] },
 };
 function element() {
   const children = new Map();
   return { textContent: '', innerHTML: '', dataset: {}, hidden: true, value: '', listeners: {},
-    open: false, append() {}, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
-    setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
+    classList: { add() {}, remove() {} }, click() { this.clicked = true; }, open: false, childNodes: [], append(...nodes) { this.childNodes.push(...nodes); }, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
+    removeAttribute(name) { delete this[name]; }, setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelector(selector) { if (!children.has(selector)) children.set(selector, element()); return children.get(selector); },
   };
 }
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!['#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#preset-locations', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#condition-icon', '#refresh-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -171,4 +171,175 @@ test('UTC labels support negative, zero and fractional offsets', async () => {
     assert.equal(vm.runInContext(`formatUtcOffset(${seconds})`, a.context), expected);
   }
   assert.equal(vm.runInContext('formatUtcOffset(undefined)', a.context), '');
+});
+
+test('background photo picker applies and replaces images, retaining the last photo on failure', async () => {
+  const a = app(); await settle();
+  const revoked = [];
+  let sequence = 0;
+  let fail = false;
+  a.context.URL = class extends URL {
+    static createObjectURL() { return `blob:photo-${++sequence}`; }
+    static revokeObjectURL(url) { revoked.push(url); }
+  };
+  a.context.Image = class { async decode() { if (fail) throw new Error('Invalid image'); } };
+  let alertMessage;
+  a.context.window.alert = message => { alertMessage = message; };
+  a.node('#image-button').listeners.click();
+  assert.equal(a.node('#image-input').clicked, true);
+  a.node('#image-input').files = [{}];
+  await a.node('#image-input').listeners.change();
+  assert.equal(a.node('#card-photo').src, 'blob:photo-1');
+  assert.equal(a.node('#card-photo').hidden, false);
+  await a.node('#image-input').listeners.change();
+  assert.equal(a.node('#card-photo').src, 'blob:photo-2');
+  assert.deepEqual(revoked, ['blob:photo-1']);
+  fail = true;
+  await a.node('#image-input').listeners.change();
+  assert.equal(a.node('#card-photo').src, 'blob:photo-2');
+  assert.match(alertMessage, /Could not open/);
+  assert.deepEqual(revoked, ['blob:photo-1', 'blob:photo-3']);
+  a.node('#image-input').files = [];
+  await a.node('#image-input').listeners.change();
+  assert.equal(a.node('#card-photo').src, 'blob:photo-2');
+});
+
+test('save exports a PNG, starts a named download and restores controls', async () => {
+  const a = app(); await settle();
+  a.context.document.fonts = { ready: Promise.resolve() };
+  let download;
+  a.context.document.body = { append(link) { download = link; } };
+  a.context.document.createElement = () => ({ click() { this.clicked = true; }, remove() {} });
+  a.context.URL = class extends URL {
+    static createObjectURL() { return 'blob:export'; }
+    static revokeObjectURL() {}
+  };
+  a.context.setTimeout = (callback, ms) => { assert.equal(ms, 60000); };
+  let renderOptions;
+  a.context.window.html2canvas = async (card, options) => {
+    assert.equal(card, a.node('.current-card'));
+    renderOptions = options;
+    return { toBlob(callback, type) { assert.equal(type, 'image/png'); callback({}); } };
+  };
+  await a.node('#save-button').listeners.click();
+  assert.equal(renderOptions.scale, 2);
+  assert.equal(download.href, 'blob:export');
+  assert.match(download.download, /^weather-snap-detected-city-country-\d{17}\.png$/);
+  assert.equal(download.clicked, true);
+  assert.equal(a.node('#image-button').disabled, false);
+  assert.equal(a.node('#location-button').disabled, false);
+});
+
+test('save failures show an error and release controls', async () => {
+  const a = app(); await settle();
+  let message;
+  a.context.window.alert = value => { message = value; };
+  await a.node('#save-button').listeners.click();
+  assert.match(message, /Could not save.*unavailable/);
+  assert.equal(a.node('#image-button').disabled, false);
+  assert.equal(a.node('#location-button').disabled, false);
+});
+
+test('refresh clears the photo and reloads the selected preset without cached weather', async () => {
+  const a = app({ selection: 'sydney' }); await settle();
+  const revoked = [];
+  a.context.URL = class extends URL {
+    static createObjectURL() { return 'blob:background'; }
+    static revokeObjectURL(url) { revoked.push(url); }
+  };
+  a.context.Image = class { async decode() {} };
+  a.node('#image-input').files = [{}];
+  await a.node('#image-input').listeners.change();
+  let cache;
+  a.context.fetch = async (url, options) => {
+    cache = options.cache;
+    assert.equal(new URL(url).searchParams.get('latitude'), '-33.8688');
+    return { ok: true, json: async () => weather };
+  };
+  await a.node('#refresh-button').listeners.click();
+  assert.equal(cache, 'no-store');
+  assert.equal(a.node('#card-photo').hidden, true);
+  assert.equal(a.node('#card-photo').src, undefined);
+  assert.deepEqual(revoked, ['blob:background']);
+  assert.equal(a.node('#current-city').textContent, 'Sydney, Australia');
+  assert.equal(a.detections, 0);
+  assert.equal(a.node('#refresh-button').disabled, false);
+});
+
+test('refresh retries current location and rejects a pending photo', async () => {
+  const a = app(); await settle();
+  let finishDecode;
+  a.context.Image = class { decode() { return new Promise(resolve => { finishDecode = resolve; }); } };
+  const revoked = [];
+  a.context.URL = class extends URL {
+    static createObjectURL() { return 'blob:pending'; }
+    static revokeObjectURL(url) { revoked.push(url); }
+  };
+  a.node('#image-input').files = [{}];
+  const pending = a.node('#image-input').listeners.change();
+  let maximumAge;
+  a.context.navigator.geolocation.getCurrentPosition = (resolve, reject, options) => {
+    maximumAge = options.maximumAge;
+    resolve({ coords: { latitude: 0, longitude: 0 } });
+  };
+  await a.node('#refresh-button').listeners.click();
+  finishDecode(); await pending;
+  assert.equal(maximumAge, 0);
+  assert.equal(a.node('#card-photo').hidden, true);
+  assert.deepEqual(revoked, ['blob:pending']);
+  assert.equal(a.node('#refresh-button').disabled, false);
+});
+
+test('city dropdown renders alphabetical continent groups and preserves every preset', async () => {
+  const a = app(); await settle();
+  const groups = a.node('#location-select').childNodes;
+  assert.deepEqual(groups.map(group => group.label), ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America']);
+  const values = [];
+  for (const group of groups) {
+    const labels = group.childNodes.map(option => option.textContent);
+    assert.deepEqual(labels, [...labels].sort((a, b) => a.localeCompare(b, 'en')));
+    values.push(...group.childNodes.map(option => option.value));
+  }
+  assert.equal(values.length, 66);
+  assert.equal(new Set(values).size, 66);
+  for (const key of ['sydney', 'melbourne', 'brisbane', 'perth', 'adelaide', 'hongkong', 'singapore', 'london', 'newyork', 'tokyo']) {
+    assert.ok(values.includes(key));
+  }
+});
+
+test('weather icons follow condition codes and day/night, including safe unknown states', async () => {
+  const a = app(); await settle();
+  assert.ok(a.requests[0].searchParams.get('current').split(',').includes('is_day'));
+  assert.equal(a.node('#condition-icon').dataset.weather, 'partly-cloudy-day');
+  assert.equal(a.node('.current-card').dataset.weather, 'partly-cloudy-day');
+  assert.equal(a.node('.current-card').dataset.period, 'day');
+  const cases = [
+    [0, 1, 'sunny'], [0, 0, 'clear-night'], [1, 1, 'partly-cloudy-day'], [1, 0, 'partly-cloudy-night'],
+    [2, 1, 'partly-cloudy-day'], [2, 0, 'partly-cloudy-night'], [3, 0, 'cloudy'],
+    [45, 1, 'fog'], [48, 0, 'fog'], [51, 1, 'drizzle'], [53, 1, 'drizzle'], [55, 0, 'drizzle'],
+    [56, 1, 'freezing-rain'], [57, 0, 'freezing-rain'], [61, 1, 'light-rain'], [63, 0, 'rain'],
+    [65, 1, 'heavy-rain'], [66, 0, 'freezing-rain'], [67, 1, 'freezing-rain'],
+    [71, 1, 'snow'], [73, 0, 'snow'], [75, 1, 'snow'], [77, 1, 'snow'],
+    [80, 0, 'light-rain'], [81, 1, 'rain'], [82, 0, 'heavy-rain'], [85, 1, 'snow'], [86, 0, 'snow'],
+    [95, 0, 'thunderstorm'], [96, 1, 'thunderstorm-hail'], [97, 1, 'thunderstorm'], [99, 0, 'thunderstorm-hail'],
+    [999, 1, 'unknown'], [null, 0, 'unknown'], [0, null, 'unknown'],
+  ];
+  for (const [code, isDay, expected] of cases) {
+    vm.runInContext(`renderWeatherIcon(${code}, ${isDay})`, a.context);
+    assert.equal(a.node('#condition-icon').dataset.weather, expected);
+    assert.match(a.node('#condition-icon').innerHTML, /<(path|g|circle)/);
+    assert.ok(!a.node('#condition-icon').innerHTML.includes('undefined'));
+  }
+  assert.equal(vm.runInContext('weatherDescription(0, 0)', a.context), 'Clear night');
+  assert.equal(vm.runInContext('weatherDescription(65, 1)', a.context), 'Heavy rain');
+});
+
+test('nighttime weather response renders a moon instead of the daytime sun', async () => {
+  const a = app({ selection: 'sydney', fetch: async () => ({ ok: true, json: async () => ({
+    ...weather, current: { ...weather.current, weather_code: 0, is_day: 0 },
+  }) }) }); await settle();
+  assert.equal(a.node('#condition-icon').dataset.weather, 'clear-night');
+  assert.equal(a.node('.condition strong').textContent, 'Clear night');
+  assert.equal(a.node('.current-card').dataset.weather, 'clear-night');
+  assert.equal(a.node('.current-card').dataset.period, 'night');
 });

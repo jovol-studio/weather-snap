@@ -2,9 +2,15 @@
 
 A responsive, installable current weather card for desktop and mobile. Weather comes from Open-Meteo, and detected locations are reverse-geocoded with OpenStreetMap/Nominatim.
 
-Click the top-right location icon to choose your current location or a preset city from a dropdown. Successful preset selections are remembered for the next visit. Choosing Current location refreshes browser location detection. If location access is unavailable or denied, it uses the last known location or Hong Kong without saving that default as your preference.
+Click the top-right location icon to choose your current location or one of 66 preset cities from a dropdown, grouped by continent and alphabetically ordered. Successful preset selections are remembered for the next visit. Choosing Current location refreshes browser location detection. If location access is unavailable or denied, it uses the last known location or Hong Kong without saving that default as your preference.
 
 Automatic location requires HTTPS (or localhost) and browser location permission. Weather loads independently of the optional city-name lookup. Loading and error messages appear inside the card; the status message disappears after a successful local weather load.
+
+Use the refresh icon to reload weather for your selected location and clear the background photo, revealing the current weather’s color theme. Use the photo icon to choose a local background image. Use the save icon beside it to download a PNG of the card with its photo and weather details. Controls are omitted from the exported image. Photos and exports are processed on your device.
+
+Image export uses the locally bundled html2canvas 1.4.1 (MIT license, included in `assets/vendor/html2canvas.LICENSE`).
+
+Default background colors and weather icons follow Open-Meteo weather codes and the location’s day/night flag. The moon icon represents nighttime, not a measured lunar phase or eclipse.
 
 ## Run locally
 
