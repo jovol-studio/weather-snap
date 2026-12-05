@@ -1,4 +1,4 @@
-# Weather Snap
+# WeatherSnap
 
 A responsive, installable current weather card for desktop and mobile. Weather comes from Open-Meteo, and detected locations are reverse-geocoded with OpenStreetMap/Nominatim.
 

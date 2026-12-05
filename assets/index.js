@@ -197,7 +197,7 @@ saveButton.addEventListener("click", async () => {
         logo.src = window.weatherSnapExportLogo;
         logo.alt = "";
         const brandName = clonedDocument.createElement("span");
-        brandName.textContent = "Weather Snap";
+        brandName.textContent = "WeatherSnap";
         brand.append(logo, brandName);
         actions.replaceChildren(brand);
         await logo.decode();

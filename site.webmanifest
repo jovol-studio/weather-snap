@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "WeatherSnap",
   "short_name": "WeatherSnap",
-  "description": "A simple weather snapshot for your image.",
+  "description": "A simple WeatherSnapshot for your image.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
