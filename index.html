@@ -21,6 +21,20 @@
 </head>
 <body>
   <main class="app-shell" aria-label="Current weather" data-i18n-aria-label="Current weather">
+    <header class="app-header">
+      <div class="app-brand">
+        <img src="assets/icons/android-chrome-192x192.png" width="32" height="32" alt="">
+        <span>WeatherSnap</span>
+      </div>
+      <div class="app-header-actions">
+          <button class="info-button language-button" id="language-toggle" type="button" aria-label="Switch to Traditional Chinese" title="繁體中文 / English">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9m0-18c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9"></path></svg>
+          </button>
+          <button class="info-button" id="info-button" type="button" aria-label="About WeatherSnap" data-i18n-aria-label="About WeatherSnap" aria-haspopup="dialog" aria-controls="info-dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6"></path><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"></circle></svg>
+          </button>
+      </div>
+    </header>
     <article class="current-card">
           <img class="card-photo" id="card-photo" alt="" hidden>
           <button id="photo-edit-trigger" type="button" aria-label="Adjust background photo" data-i18n-aria-label="Adjust background photo" aria-haspopup="dialog" aria-controls="photo-editor" title="Double-click or double-tap to adjust photo" data-i18n-title="Double-click or double-tap to adjust photo" hidden></button>
@@ -58,12 +72,7 @@
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg> UV index 4</span>
             <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12Z"></path><path d="M8 15a4 4 0 0 0 4 4"></path></svg> 0 mm rain</span>
           </div>
-          <button class="info-button language-button" id="language-toggle" type="button" aria-label="Switch to Traditional Chinese" title="繁體中文 / English">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c-2.5 2.5-3.8 5.5-3.8 9s1.3 6.5 3.8 9m0-18c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9"></path></svg>
-          </button>
-          <button class="info-button" id="info-button" type="button" aria-label="About WeatherSnap" data-i18n-aria-label="About WeatherSnap" aria-haspopup="dialog" aria-controls="info-dialog">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6"></path><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"></circle></svg>
-          </button>
+
         </article>
   </main>
   <dialog id="location-dialog" aria-labelledby="location-title">
