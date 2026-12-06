@@ -1,8 +1,6 @@
 (() => {
   const section = document.querySelector('#location-map-section');
   const frame = document.querySelector('#location-map');
-  const label = document.querySelector('#location-map-label');
-  const link = document.querySelector('#location-map-link');
   let lastCoordinates = '';
 
   window.renderLocationMap = (state = 'ready') => {
@@ -12,11 +10,9 @@
     }
     const { latitude, longitude } = renderedLocation;
     section.hidden = false;
-    const name = locationLabel(renderedLocation);
-    label.textContent = name;
-    frame.title = `${translate('Location map')}: ${name}`;
+    frame.title = translate('Location map');
     const coordinates = `${latitude},${longitude}`;
-    // Reverse-geocoded names and language changes should not reload the map.
+    // Language changes should not reload the map.
     if (coordinates === lastCoordinates) return;
     lastCoordinates = coordinates;
     const lat = Math.max(-85, Math.min(85, latitude));
@@ -27,10 +23,6 @@
     const url = new URL('https://www.openstreetmap.org/export/embed.html');
     url.search = new URLSearchParams({ bbox: bounds.join(','), layer: 'mapnik', marker: coordinates });
     frame.src = url.href;
-    const fullMap = new URL('https://www.openstreetmap.org/');
-    fullMap.search = new URLSearchParams({ mlat: String(latitude), mlon: String(longitude) });
-    fullMap.hash = `map=14/${latitude}/${longitude}`;
-    link.href = fullMap.href;
   };
   window.renderLocationMap();
 })();
