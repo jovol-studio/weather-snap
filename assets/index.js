@@ -466,7 +466,7 @@ saveButton.addEventListener("click", async () => {
     // Render from the original photo at a consistent resolution, independent of screen size.
     const bounds = weatherCard.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) throw new Error("The weather card is not visible. Please try again.");
-    const exportWidth = 2048;
+    const exportWidth = 4096;
     const exportCanvas = document.createElement("canvas");
     exportCanvas.width = exportWidth;
     exportCanvas.height = Math.round(exportWidth * bounds.height / bounds.width);

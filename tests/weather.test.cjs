@@ -270,9 +270,9 @@ test('save exports a PNG, starts a named download and restores controls', async 
     return { toBlob(callback, type) { assert.equal(type, 'image/png'); callback({}); } };
   };
   await a.node('#save-button').listeners.click();
-  assert.equal(renderOptions.scale, 2048 / 404);
-  assert.equal(renderOptions.canvas.width, 2048);
-  assert.equal(renderOptions.canvas.height, 2048);
+  assert.equal(renderOptions.scale, 4096 / 404);
+  assert.equal(renderOptions.canvas.width, 4096);
+  assert.equal(renderOptions.canvas.height, 4096);
   assert.equal(download.href, 'blob:export');
   assert.match(download.download, /^weather-snap-sydney-australia-\d{17}\.png$/);
   assert.equal(download.clicked, true);
