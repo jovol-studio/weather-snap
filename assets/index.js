@@ -39,6 +39,7 @@ let photoRequest = 0;
 const PHOTO_DATABASE_NAME = "weather-snap";
 const PHOTO_STORE_NAME = "background-photo";
 const PHOTO_STORAGE_KEY = "selected";
+const PHOTO_FALLBACK_KEY = "weather-snap-photo-fallback";
 let photoStorageQueue = Promise.resolve();
 
 function openPhotoDatabase() {
@@ -95,16 +96,79 @@ function queuePhotoStorage(operation) {
   return task;
 }
 
+// localStorage provides an independent fallback when Firefox cannot open IndexedDB.
+// Keep the original bytes: never downsample the photo to fit a storage quota.
+function photoDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error("Could not read photo bytes."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function photoFromDataURL(dataURL) {
+  const match = /^data:([^;,]*);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(dataURL);
+  if (!match) throw new Error("Invalid saved photo data.");
+  const binary = atob(match[2]);
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  return new Blob([bytes], { type: match[1] || "application/octet-stream" });
+}
+
 function readPersistedPhoto() {
-  return queuePhotoStorage(() => runPhotoTransaction("readonly", store => store.get(PHOTO_STORAGE_KEY)));
+  return queuePhotoStorage(async () => {
+    try {
+      const stored = localStorage.getItem(PHOTO_FALLBACK_KEY);
+      if (stored) {
+        const fallback = JSON.parse(stored);
+        // A clear marker prevents an old database photo returning after a failed deletion.
+        if (fallback?.cleared) return null;
+        if (fallback?.dataURL) return photoFromDataURL(fallback.dataURL);
+      }
+    } catch (error) {
+      console.warn("WeatherSnap: fallback photo read failed", error?.name, error?.message);
+    }
+    if (typeof indexedDB === "undefined") return null;
+    return runPhotoTransaction("readonly", store => store.get(PHOTO_STORAGE_KEY));
+  });
 }
 
 function persistPhoto(file) {
-  return queuePhotoStorage(() => runPhotoTransaction("readwrite", store => store.put(file, PHOTO_STORAGE_KEY)));
+  return queuePhotoStorage(async () => {
+    try {
+      await runPhotoTransaction("readwrite", store => store.put(file, PHOTO_STORAGE_KEY));
+    } catch (databaseError) {
+      try {
+        const dataURL = await photoDataURL(file);
+        localStorage.setItem(PHOTO_FALLBACK_KEY, JSON.stringify({ dataURL }));
+      } catch (fallbackError) {
+        // Do not restore an older photo when remembering the newly selected one fails.
+        try { localStorage.setItem(PHOTO_FALLBACK_KEY, JSON.stringify({ cleared: true })); } catch { /* Storage may be entirely blocked. */ }
+        console.warn("WeatherSnap: primary photo storage failed", databaseError?.name, databaseError?.message);
+        throw fallbackError;
+      }
+      return;
+    }
+    // A successful database write supersedes the fallback. Restricted localStorage
+    // must not turn a successful primary save into a failure.
+    try { localStorage.removeItem(PHOTO_FALLBACK_KEY); } catch { /* Optional backend. */ }
+  });
 }
 
 function removePersistedPhoto() {
-  return queuePhotoStorage(() => runPhotoTransaction("readwrite", store => store.delete(PHOTO_STORAGE_KEY)));
+  return queuePhotoStorage(async () => {
+    let markedCleared = false;
+    try {
+      localStorage.setItem(PHOTO_FALLBACK_KEY, JSON.stringify({ cleared: true }));
+      markedCleared = true;
+    } catch { /* Clearing IndexedDB may still work. */ }
+    try {
+      await runPhotoTransaction("readwrite", store => store.delete(PHOTO_STORAGE_KEY));
+      // Leave the tiny marker in place to suppress any stale fallback photo.
+    } catch (error) {
+      if (!markedCleared) throw error;
+    }
+  });
 }
 
 function displayPhoto(file, url, preview) {
@@ -122,7 +186,6 @@ function displayPhoto(file, url, preview) {
 }
 
 async function restorePersistedPhoto() {
-  if (typeof indexedDB === "undefined") return;
   const id = photoRequest;
   let url = null;
   try {
@@ -137,9 +200,10 @@ async function restorePersistedPhoto() {
       return;
     }
     displayPhoto(file, url, preview);
-  } catch {
+  } catch (error) {
     if (url) URL.revokeObjectURL(url);
-    if (id === photoRequest) window.alert(translate("Could not restore your saved photo. Please choose it again."));
+    // Keep startup quiet, but retain the browser error for diagnosing persistence.
+    console.warn("WeatherSnap: saved photo restore failed", error?.name, error?.message);
   }
 }
 
@@ -257,18 +321,17 @@ imageInput.addEventListener("change", async () => {
       URL.revokeObjectURL(nextUrl);
       return;
     }
-    let persistenceError = false;
     try {
       await persistPhoto(file);
-    } catch {
-      persistenceError = true;
+    } catch (error) {
+      // Remembering the photo is optional; it remains usable for this session.
+      console.warn("WeatherSnap: photo storage failed", error?.name, error?.message);
     }
     if (id !== photoRequest) {
       URL.revokeObjectURL(nextUrl);
       return;
     }
     displayPhoto(file, nextUrl, preview);
-    if (persistenceError) window.alert(translate("Could not save this photo for next time."));
   } catch {
     URL.revokeObjectURL(nextUrl);
     if (id === photoRequest) window.alert(translate("Could not open this image. Please choose a JPG, PNG or another supported image."));
@@ -302,7 +365,7 @@ async function refreshWeather(clearPhoto) {
     photoUrl = null;
     photoFile = null;
   }
-  if (clearPhoto && typeof indexedDB !== "undefined") {
+  if (clearPhoto) {
     try {
       await removePersistedPhoto();
     } catch {
@@ -711,6 +774,7 @@ function setStatus(message) {
 
 function beginRequest(message) {
   window.renderHourlyWeather?.("loading");
+  window.renderLocationMap?.("loading");
   requestId += 1;
   saveButton.disabled = true;
   currentDate.textContent = "";
@@ -722,6 +786,7 @@ function beginRequest(message) {
 function showError(error, id) {
   if (id !== requestId) return;
   window.renderHourlyWeather?.("error");
+  window.renderLocationMap?.("error");
   currentCityMessage = "Weather unavailable";
   renderedLocation = null;
   renderedWeather = null;
@@ -909,7 +974,7 @@ function getSavedLocation() {
 
 function locationLabel(location) {
   if (location.country && location.country !== location.name) {
-    return translate(`${location.name}, ${location.country}`);
+    return translate([location.name, location.state, location.country].filter(Boolean).join(", "));
   }
   return translate(location.name || `${location.latitude.toFixed(2)}, ${location.longitude.toFixed(2)}`);
 }
@@ -922,13 +987,28 @@ async function reverseGeocode(location) {
       lon: String(location.longitude),
       format: "jsonv2",
       "accept-language": "en",
-      zoom: "10",
+      zoom: "14",
+      layer: "address",
     });
     const data = await fetchJSON(url, 4000);
     const address = data.address || {};
-    const name = address.city || address.town || address.village || address.county || data.name;
+    // Prefer the suburb over the broader city; retain useful fallbacks worldwide.
+    const name = address.suburb || address.neighbourhood || address.quarter ||
+      address.village || address.hamlet || address.town || address.city_district ||
+      address.city || address.municipality || address.county || data.name;
     const country = address.country;
-    return name ? { ...location, name, country } : location;
+    let state;
+    if (address.country_code?.toLowerCase() === "au" || country === "Australia") {
+      const states = {
+        "New South Wales": "NSW", "Victoria": "VIC", "Queensland": "QLD",
+        "South Australia": "SA", "Western Australia": "WA", "Tasmania": "TAS",
+        "Northern Territory": "NT", "Australian Capital Territory": "ACT",
+      };
+      const isoState = address["ISO3166-2-lvl4"]?.replace(/^AU-/, "");
+      state = states[address.state] ||
+        (Object.values(states).includes(isoState) ? isoState : address.state);
+    }
+    return name ? { ...location, name, state, country } : location;
   } catch {
     return { ...location, name: `${location.latitude.toFixed(2)}, ${location.longitude.toFixed(2)}` };
   }
@@ -936,6 +1016,7 @@ async function reverseGeocode(location) {
 
 function renderCurrentWeather() {
   window.renderHourlyWeather?.();
+  window.renderLocationMap?.();
   if (!renderedLocation || !renderedWeather) return;
   const { current, daily } = renderedWeather;
   currentCity.textContent = locationLabel(renderedLocation);
@@ -1005,7 +1086,7 @@ async function initializeLocation(refresh = false) {
       if (!navigator.geolocation) throw new Error("This browser does not support location detection.");
       const position = await new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject,
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 300000 });
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: refresh ? 0 : 300000 });
       });
       location = { latitude: position.coords.latitude, longitude: position.coords.longitude, source: "detected" };
     } catch (error) {

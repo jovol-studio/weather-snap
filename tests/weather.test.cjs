@@ -66,8 +66,11 @@ function app(options = {}) {
   };
   const panels = [element(), element()];
   const requests = [], saved = [], alerts = [];
+  const localRecords = options.localRecords || new Map();
   let detections = 0;
   const context = vm.createContext({ URL: options.URL || URL, URLSearchParams, Intl, Date, AbortController, setTimeout, clearTimeout,
+    Blob, atob,
+    FileReader: options.FileReader,
     Image: options.Image || class { naturalWidth = 100; naturalHeight = 100; async decode() {} },
     indexedDB: options.indexedDB,
     window: {
@@ -75,8 +78,8 @@ function app(options = {}) {
       alert(message) { alerts.push(message); },
     },
     document: { createElement: element, querySelector: node, querySelectorAll: (s) => s === '[data-celsius]' ? [node('.temperature [data-celsius]'), node('.condition [data-celsius]')] : panels },
-    localStorage: { getItem() { return arguments[0] === "weather-snap-selection" ? options.selection || null : JSON.stringify(options.saved || null); }, setItem(k, v) {
-      if (options.storageBlocked) throw new Error('Storage blocked'); if (k === "weather-snap-location") saved.push(JSON.parse(v));
+    localStorage: { removeItem(k) { if (options.storageBlocked) throw new Error('Storage blocked'); localRecords.delete(k); }, getItem() { if (arguments[0] === "weather-snap-photo-fallback") return localRecords.get(arguments[0]) || null; return arguments[0] === "weather-snap-selection" ? options.selection || null : JSON.stringify(options.saved || null); }, setItem(k, v) {
+      if (options.storageBlocked) throw new Error('Storage blocked'); if (options.localQuota && v.length > options.localQuota) throw Object.assign(new Error('Full'), { name: 'QuotaExceededError' }); localRecords.set(k, v); if (k === "weather-snap-location") saved.push(JSON.parse(v));
     } },
     navigator: { geolocation: { getCurrentPosition(ok, fail) {
       detections++;
@@ -715,4 +718,127 @@ test('icon centering uses the complete artwork bounds on both axes', () => {
   } };
   vm.runInContext('centerWeatherIcon(testIcon)', a.context);
   assert.equal(transform, 'translate(-2,19.5)');
+});
+
+for (const suburb of ['Eastwood', 'Epping']) {
+  test(`current location prefers ${suburb} over Sydney without changing forecast coordinates`, async () => {
+    const a = app({ fetch: async url => ({ ok: true, json: async () => String(url).includes('/reverse')
+      ? { address: { suburb, neighbourhood: 'Smaller neighbourhood', city: 'Sydney', country: 'Australia' } }
+      : weather }) });
+    await settle();
+    assert.equal(a.node('#current-city').textContent, `${suburb}, Australia`);
+    const lookup = a.requests.find(url => url.pathname === '/reverse');
+    assert.equal(lookup.searchParams.get('zoom'), '14');
+    assert.equal(lookup.searchParams.get('layer'), 'address');
+    assert.equal(lookup.searchParams.get('accept-language'), 'en');
+    assert.equal(a.requests[0].searchParams.get('latitude'), '0');
+    assert.equal(a.requests[0].searchParams.get('longitude'), '0');
+  });
+}
+test('current location falls back to a neighbourhood when no suburb is available', async () => {
+  const a = app({ fetch: async url => ({ ok: true, json: async () => String(url).includes('/reverse')
+    ? { address: { neighbourhood: 'Local neighbourhood', city: 'City', country: 'Country' } }
+    : weather }) });
+  await settle();
+  assert.equal(a.node('#current-city').textContent, 'Local neighbourhood, Country');
+});
+
+test('unreadable saved photo silently keeps the default background', async () => {
+  const storage = memoryPhotoDatabase();
+  storage.records.set('selected', { name: 'unreadable.png' });
+  const revoked = [];
+  const a = app({ indexedDB: storage.indexedDB,
+    Image: class { async decode() { throw new Error('Unreadable photo'); } },
+    URL: class extends URL {
+      static createObjectURL() { return 'blob:unreadable'; }
+      static revokeObjectURL(url) { revoked.push(url); }
+    },
+  });
+  await settle();
+  assert.equal(a.node('#card-photo').hidden, true);
+  assert.equal(a.node('#photo-edit-trigger').hidden, true);
+  assert.deepEqual(a.alerts, []);
+  assert.deepEqual(revoked, ['blob:unreadable']);
+});
+
+for (const [address, expected] of [
+  [{ state: 'New South Wales' }, 'NSW'],
+  [{ state: 'Victoria' }, 'VIC'],
+  [{ 'ISO3166-2-lvl4': 'AU-NSW' }, 'NSW'],
+]) {
+  test(`detected Epping includes its Australian state (${JSON.stringify(address)})`, async () => {
+    const a = app({ fetch: async url => ({ ok: true, json: async () => String(url).includes('/reverse')
+      ? { address: { suburb: 'Epping', country: 'Australia', country_code: 'au', ...address } }
+      : weather }) });
+    await settle();
+    assert.equal(a.node('#current-city').textContent, `Epping, ${expected}, Australia`);
+    assert.equal(a.saved.at(-1).state, expected);
+  });
+}
+
+test('photo storage failure keeps the selected photo without an alert', async () => {
+  const a = app({ indexedDB: { open() { throw new Error('Storage unavailable'); } } });
+  await settle();
+  await loadEditorPhoto(a);
+  assert.equal(a.node('#card-photo').hidden, false);
+  assert.equal(a.node('#photo-edit-trigger').hidden, false);
+  assert.deepEqual(a.alerts, []);
+});
+
+function failingPhotoDatabase() {
+  return { open() { throw Object.assign(new Error('The operation failed for reasons unrelated to the database itself'), { name: 'UnknownError' }); } };
+}
+class PhotoFileReader {
+  readAsDataURL(file) {
+    file.arrayBuffer().then(bytes => {
+      this.result = `data:${file.type};base64,${Buffer.from(bytes).toString('base64')}`;
+      this.onload();
+    });
+  }
+}
+async function chooseBlob(a, contents = 'original full resolution bytes') {
+  a.node('#image-input').files = [new Blob([contents], { type: 'image/png' })];
+  await a.node('#image-input').listeners.change();
+}
+test('Firefox UnknownError falls back to original photo bytes and restores across reopen', async () => {
+  const localRecords = new Map();
+  const captured = [];
+  const options = { localRecords, indexedDB: failingPhotoDatabase(), FileReader: PhotoFileReader,
+    URL: class extends URL {
+      static createObjectURL(blob) { captured.push(blob); return 'blob:fallback'; }
+      static revokeObjectURL() {}
+    },
+  };
+  const a = app(options); await settle();
+  await chooseBlob(a);
+  assert.equal(a.node('#card-photo').hidden, false);
+  assert.ok(localRecords.get('weather-snap-photo-fallback').includes('data:image/png;base64,'));
+  const b = app(options); await settle();
+  assert.equal(b.node('#card-photo').hidden, false);
+  assert.equal(await captured.at(-1).text(), 'original full resolution bytes');
+  assert.deepEqual(b.alerts, []);
+  await b.node('#refresh-button').listeners.click();
+  await b.node('#clear-photo-button').listeners.click();
+  const c = app(options); await settle();
+  assert.equal(c.node('#card-photo').hidden, true);
+  assert.deepEqual(b.alerts, []);
+});
+test('healthy database replaces an older fallback and remains compatible with original records', async () => {
+  const storage = memoryPhotoDatabase();
+  const localRecords = new Map([['weather-snap-photo-fallback', JSON.stringify({ dataURL: 'data:image/png;base64,b2xk' })]]);
+  const a = app({ indexedDB: storage.indexedDB, localRecords }); await settle();
+  await chooseBlob(a, 'new photo');
+  assert.equal(await storage.records.get('selected').text(), 'new photo');
+  assert.equal(localRecords.has('weather-snap-photo-fallback'), false);
+});
+test('full fallback storage stays silent and does not restore an older photo', async () => {
+  const localRecords = new Map([['weather-snap-photo-fallback', JSON.stringify({ dataURL: 'data:image/png;base64,b2xk' })]]);
+  const options = { indexedDB: failingPhotoDatabase(), localRecords, localQuota: 40, FileReader: PhotoFileReader };
+  const a = app(options); await settle();
+  await chooseBlob(a, 'a new photo that exceeds the simulated fallback quota');
+  assert.equal(a.node('#card-photo').hidden, false);
+  assert.deepEqual(a.alerts, []);
+  const b = app(options); await settle();
+  assert.equal(b.node('#card-photo').hidden, true);
+  assert.deepEqual(b.alerts, []);
 });

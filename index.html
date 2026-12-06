@@ -19,6 +19,7 @@
   <script defer src="assets/temperature-styles.js"></script>
   <script defer src="assets/forecast.js"></script>
   <script defer src="assets/hourly.js"></script>
+  <script defer src="assets/location-map.js"></script>
 </head>
 <body>
   <main class="app-shell" aria-label="Current weather" data-i18n-aria-label="Current weather">
@@ -75,6 +76,17 @@
           </div>
 
         </article>
+    <section id="location-map-section" aria-labelledby="location-map-title" hidden>
+      <div class="location-map-heading">
+        <h2 id="location-map-title" data-i18n="Location map">Location map</h2>
+        <a id="location-map-link" target="_blank" rel="noopener noreferrer" data-i18n="Open larger map">Open larger map</a>
+      </div>
+      <p id="location-map-label"></p>
+      <div class="location-map-frame">
+        <iframe id="location-map" title="Location map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <p class="map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-i18n="OpenStreetMap contributors">OpenStreetMap contributors</a></p>
+    </section>
     <section id="hourly-section" aria-labelledby="hourly-title" hidden>
       <h2 id="hourly-title" data-i18n="Hourly weather">Hourly weather</h2>
       <p id="hourly-location"></p>

@@ -2,6 +2,7 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Location map": "位置地圖", "Open larger map": "開啟大地圖",
   "Hourly weather": "每小時天氣",
   "Past 3 hours · Current hour · Next 12 hours": "過去三小時 · 目前時段 · 未來十二小時",
   "Local time": "當地時間", "Hourly conditions": "天氣狀況", "Temperature": "氣溫", "Hourly details": "每小時詳情",
