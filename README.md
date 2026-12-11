@@ -1,5 +1,9 @@
 # WeatherSnap
 
+![WeatherSnap sharing preview](assets/social/weather-snap-preview.jpg)
+
+Social sharing banner: `assets/social/weather-snap-preview.jpg` (1200 × 630 JPEG). Open Graph and Twitter card tags in `index.html` use `https://jovol-studio.github.io/weather-snap/`; update these absolute URLs when hosting elsewhere.
+
 A responsive, installable current weather card for desktop and mobile. Weather comes from Open-Meteo, and detected locations are reverse-geocoded with OpenStreetMap/Nominatim.
 
 Click the top-right location icon to choose your current location or one of 66 preset cities from a dropdown, grouped by continent and alphabetically ordered. Successful preset selections are remembered for the next visit. Choosing Current location refreshes browser location detection. If location access is unavailable or denied, it uses the last known location or Hong Kong without saving that default as your preference.
