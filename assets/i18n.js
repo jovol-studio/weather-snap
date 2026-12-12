@@ -2,6 +2,10 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Share this app": "分享此應用程式",
+  "Link Copied": "已複製連結",
+  "Please copy the link below.": "請複製下方連結。",
+  "Link to WeatherSnap": "WeatherSnap 連結",
   "Location map": "位置地圖",
   "Hourly weather": "每小時天氣",
   "Past 3 hours · Current hour · Next 12 hours": "過去三小時 · 目前時段 · 未來十二小時",

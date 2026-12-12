@@ -60,6 +60,10 @@ function memoryPhotoDatabase() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
+    if (['#share-app-button', '#share-app-label', '#share-app-status', '#share-app-link'].includes(selector)) {
+      if (!nodes.has(selector)) nodes.set(selector, element());
+      return nodes.get(selector);
+    }
     if (!['#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#refresh-photo-dialog', '#keep-photo-button', '#clear-photo-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
@@ -99,6 +103,39 @@ function app(options = {}) {
   return { node, panels, requests, saved, alerts, context, get detections() { return detections; } };
 }
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('app sharing copies on desktop and restores the button after one second', async () => {
+  const a = app(); await settle();
+  a.context.location = { href: 'https://example.test/weather-snap/' };
+  a.context.navigator.userAgent = 'Macintosh';
+  let copied, reset, delay;
+  a.context.navigator.clipboard = { async writeText(url) { copied = url; } };
+  a.context.navigator.share = async () => { assert.fail('Desktop should copy'); };
+  a.context.setTimeout = (callback, ms) => { reset = callback; delay = ms; };
+  await a.node('#share-app-button').listeners.click();
+  assert.equal(copied, a.context.location.href);
+  assert.equal(a.node('#share-app-label').textContent, 'Link Copied');
+  assert.equal(delay, 1000);
+  reset();
+  assert.equal(a.node('#share-app-label').textContent, 'Share this app');
+  assert.equal(a.node('#share-app-button').disabled, false);
+});
+
+test('app sharing uses the iPhone share sheet and cancellation does not copy', async () => {
+  const a = app(); await settle();
+  a.context.location = { href: 'https://example.test/weather-snap/' };
+  a.context.navigator.userAgent = 'iPhone';
+  a.context.navigator.clipboard = { async writeText() { assert.fail('Should not copy'); } };
+  let shared;
+  a.context.navigator.share = async data => { shared = data; };
+  await a.node('#share-app-button').listeners.click();
+  assert.equal(shared.url, a.context.location.href);
+  assert.equal(shared.title, 'WeatherSnap');
+  a.context.navigator.share = async () => { throw { name: 'AbortError' }; };
+  await a.node('#share-app-button').listeners.click();
+  assert.equal(a.node('#share-app-label').textContent, 'Share this app');
+  assert.equal(a.node('#share-app-button').disabled, false);
+});
 
 test('detected zero coordinates load and render current weather', async () => {
   const a = app(); await settle();

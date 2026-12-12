@@ -161,6 +161,22 @@ button, select { font: inherit; }
 #info-dialog p { color: #526477; font-size: 14px; line-height: 1.6; }
 #info-dialog h3 { margin: 20px 0 8px; font-size: 16px; }
 #info-dialog a { color: #176da8; text-underline-offset: 3px; }
+.info-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.info-dialog-heading #info-title { margin: 0; }
+#info-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 10px; border: 0; border-radius: 50%; color: #217dbd; background: transparent; line-height: 1; cursor: pointer; transition: background-color .15s ease; }
+#info-close:hover { background: #e8f3fc; }
+#info-close:active { background: #217dbd33; }
+#info-close svg { width: 24px; height: 24px; flex-shrink: 0; }
+#info-close:focus-visible { outline: 2px solid #217dbd; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { #info-close { transition: none; } }
+.share-app { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 20px; }
+#share-app-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid #bccfdf; border-radius: 9px; background: white; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+#share-app-button:hover:not(:disabled) { background: #e8f3fc; }
+#share-app-button:disabled { opacity: .5; cursor: default; }
+#share-app-button svg { flex-shrink: 0; }
+#share-app-status { color: #526477; font-size: 14px; line-height: 1.5; }
+#share-app-status:empty { display: none; }
+#share-app-link { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px; border: 1px solid #bccfdf; border-radius: 9px; font: inherit; color: var(--ink); }
 
 .card-actions { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
 .current-heading { flex-wrap: nowrap; padding-right: 50px; }

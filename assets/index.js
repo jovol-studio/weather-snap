@@ -14,10 +14,56 @@ let renderedWeather = null;
 
 const infoButton = document.querySelector("#info-button");
 const infoDialog = document.querySelector("#info-dialog");
+let shareAppResetTimer;
+function setShareAppLabel(message) {
+  const label = document.querySelector("#share-app-label");
+  label.dataset.i18n = message;
+  label.textContent = translate(message);
+}
+function resetShareAppLabel() {
+  clearTimeout(shareAppResetTimer);
+  setShareAppLabel("Share this app");
+}
 infoButton.addEventListener("click", () => {
+  resetShareAppLabel();
+  document.querySelector("#share-app-status").textContent = "";
+  document.querySelector("#share-app-link").hidden = true;
   infoDialog.showModal();
   renderWeatherLegend();
   infoDialog.scrollTop = 0;
+});
+document.querySelector("#share-app-button").addEventListener("click", async () => {
+  const button = document.querySelector("#share-app-button");
+  const status = document.querySelector("#share-app-status");
+  const link = document.querySelector("#share-app-link");
+  const url = location.href;
+  resetShareAppLabel();
+  button.disabled = true;
+  status.textContent = "";
+  link.hidden = true;
+  try {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isMobile && navigator.share) {
+      try {
+        await navigator.share({ title: "WeatherSnap", url });
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    setShareAppLabel("Link Copied");
+    shareAppResetTimer = setTimeout(resetShareAppLabel, 1000);
+  } catch {
+    status.textContent = translate("Please copy the link below.");
+    link.value = url;
+    link.hidden = false;
+    link.focus();
+    link.select();
+  } finally {
+    button.disabled = false;
+  }
 });
 document.querySelector("#info-close").addEventListener("click", () => infoDialog.close());
 infoDialog.addEventListener("close", () => infoButton.focus());

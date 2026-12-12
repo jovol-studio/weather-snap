@@ -143,7 +143,18 @@
     </form>
   </dialog>
   <dialog id="info-dialog" aria-labelledby="info-title">
-    <h2 id="info-title" tabindex="-1" autofocus data-i18n="About WeatherSnap">About WeatherSnap</h2>
+    <div class="info-dialog-heading">
+      <h2 id="info-title" tabindex="-1" autofocus data-i18n="About WeatherSnap">About WeatherSnap</h2>
+      <button type="button" id="info-close" aria-label="Close" data-i18n-aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="share-app">
+      <button id="share-app-button" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 16V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="share-app-label" data-i18n="Share this app" aria-live="polite">Share this app</span>
+      </button>
+      <span id="share-app-status" role="status" aria-live="polite"></span>
+      <input id="share-app-link" type="url" readonly hidden aria-label="Link to WeatherSnap" data-i18n-aria-label="Link to WeatherSnap">
+    </div>
     <p data-i18n="A simple snapshot of the weather at your current location or a city you choose.">A simple snapshot of the weather at your current location or a city you choose.</p>
     <h3 data-i18n="Weather icon legend">Weather icon legend</h3>
     <ul id="weather-legend" class="weather-legend"></ul>
@@ -154,9 +165,6 @@
     <h3 data-i18n="Location names">Location names</h3>
     <p><span data-i18n="Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © ">Detected coordinates are matched to place names using OpenStreetMap’s Nominatim service. Location data © </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" data-i18n="OpenStreetMap contributors">OpenStreetMap contributors</a>.</p>
     <p data-i18n="Your browser asks permission to detect your location. Your location choice is remembered on this device.">Your browser asks permission to detect your location. Your location choice is remembered on this device.</p>
-    <div class="dialog-actions">
-      <button type="button" id="info-close" class="primary-button" data-i18n="Close">Close</button>
-    </div>
   </dialog>
   <dialog id="save-dialog" aria-labelledby="save-title">
     <h2 id="save-title" data-i18n="Save your weather photo">Save your weather photo</h2>
