@@ -434,7 +434,26 @@ document.querySelector("#photo-apply").addEventListener("click", () => {
   applyPhotoFraming(cardPhoto, photoFraming);
   photoEditor.close();
 });
+// Only dismiss when the gesture starts and ends on the backdrop, never when
+// a drag or pinch starts inside the photo and finishes outside the dialog.
+let photoBackdropPress = false;
+function isPhotoBackdrop(event) {
+  if (event.target !== photoEditor) return false;
+  const box = photoEditor.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right ||
+    event.clientY < box.top || event.clientY > box.bottom;
+}
+photoEditor.addEventListener("pointerdown", event => {
+  photoBackdropPress = event.button === 0 && isPhotoBackdrop(event);
+});
+photoEditor.addEventListener("pointercancel", () => { photoBackdropPress = false; });
+photoEditor.addEventListener("click", event => {
+  const dismiss = photoBackdropPress && isPhotoBackdrop(event);
+  photoBackdropPress = false;
+  if (dismiss) photoEditor.close();
+});
 photoEditor.addEventListener("close", () => {
+  photoBackdropPress = false;
   clearPhotoGesture();
   lastPhotoTap = null;
   photoEditorImage.removeAttribute("src");
