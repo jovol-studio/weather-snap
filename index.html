@@ -40,6 +40,7 @@
   <script defer src="assets/vendor/html2canvas.min.js"></script>
   <script defer src="assets/export-logo.js"></script>
   <script defer src="assets/i18n.js"></script>
+  <script defer src="assets/photo-filters.js"></script>
   <script defer src="assets/index.js"></script>
   <script defer src="assets/temperature-styles.js"></script>
   <script defer src="assets/forecast.js"></script>
@@ -79,6 +80,9 @@
             </button>
             <button class="location-mark" id="image-button" type="button" aria-label="Choose background photo" data-i18n-aria-label="Choose background photo" title="Choose background photo" data-i18n-title="Choose background photo">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8" cy="8" r="1.5"></circle><path d="m3 17 5-5 4 4 4-6 5 7"></path></svg>
+            </button>
+            <button class="location-mark" id="photo-style-button" type="button" aria-label="Choose photo style" data-i18n-aria-label="Choose photo style" title="Choose photo style" data-i18n-title="Choose photo style" aria-haspopup="dialog" aria-controls="photo-editor" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"></path><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="14.3" cy="6.8" r="1"/><circle cx="17" cy="10" r="1"/></svg>
             </button>
             <button class="location-mark" id="save-button" type="button" aria-label="Save weather card" data-i18n-aria-label="Save weather card" title="Save weather card" data-i18n-title="Save weather card" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>
@@ -199,10 +203,56 @@
   </dialog>
   <dialog id="photo-editor" aria-labelledby="photo-editor-title">
     <h2 id="photo-editor-title" data-i18n="Adjust your photo">Adjust your photo</h2>
-    <p id="photo-editor-help" data-i18n="Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.">Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.</p>
+    <p id="photo-editor-help" data-i18n="Drag to move the photo. Pinch with two fingers or use the slider to zoom. Zoom out to 100% to fill the frame.">Drag to move the photo. Pinch with two fingers or use the slider to zoom. Zoom out to 100% to fill the frame.</p>
     <div id="photo-frame" tabindex="0" role="group" aria-label="Photo framing preview" data-i18n-aria-label="Photo framing preview" aria-describedby="photo-editor-help">
       <img id="photo-editor-image" alt="Background photo framing preview" data-i18n-alt="Background photo framing preview" draggable="false">
     </div>
+    <fieldset class="photo-style-picker" aria-describedby="photo-style-help">
+      <legend data-i18n="Photo style">Photo style</legend>
+      <div class="photo-style-grid">
+        <button class="photo-style-choice" id="photo-style-choice-original" type="button" data-photo-style="original" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Original">Original</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-dark" type="button" data-photo-style="dark" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Dark gradient">Dark gradient</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-soft" type="button" data-photo-style="soft" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Soft gradient">Soft gradient</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-warm" type="button" data-photo-style="warm" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Warm glow">Warm glow</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-cool" type="button" data-photo-style="cool" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Cool tint">Cool tint</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-vintage" type="button" data-photo-style="vintage" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Vintage wash">Vintage wash</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-black-white" type="button" data-photo-style="black-white" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Black &amp; White">Black &amp; White</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-brighter" type="button" data-photo-style="brighter" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Brighter">Brighter</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-sepia" type="button" data-photo-style="sepia" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Sepia">Sepia</span>
+        </button>
+        <button class="photo-style-choice" id="photo-style-choice-vivid" type="button" data-photo-style="vivid" aria-pressed="false">
+          <span class="photo-style-preview" aria-hidden="true"><img alt="" draggable="false"></span>
+          <span class="photo-style-name" data-i18n="Vivid">Vivid</span>
+        </button>
+      </div>
+    </fieldset>
+    <p id="photo-style-help" data-i18n="Preview a style, then Apply. Your choice is also used in saved photos. Original keeps the photo free of overlays.">Preview a style, then Apply. Your choice is also used in saved photos. Original keeps the photo free of overlays.</p>
     <label class="photo-zoom-label" for="photo-zoom"><span data-i18n="Zoom">Zoom</span> <output id="photo-zoom-value" for="photo-zoom">100%</output></label>
     <input id="photo-zoom" type="range" min="1" max="4" step="0.01" value="1">
     <div class="dialog-actions">

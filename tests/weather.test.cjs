@@ -15,7 +15,7 @@ function element() {
   return { textContent: '', innerHTML: '', dataset: {}, style: {}, hidden: true, value: '', listeners: {},
     classList: { add() {}, remove() {} }, click() { this.clicked = true; }, open: false, childNodes: [], append(...nodes) { this.childNodes.push(...nodes); }, showModal() { this.open = true; }, close() { this.open = false; this.listeners.close?.(); },
     getBoundingClientRect() { return { width: 404, height: 404 }; },
-    removeAttribute(name) { delete this[name]; }, setAttribute() {}, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
+    removeAttribute(name) { delete this[name]; }, setAttribute(name, value) { (this.attributes ||= {})[name] = value; }, focus() {}, addEventListener(type, fn) { this.listeners[type] = fn; },
     querySelectorAll() { return []; },
     querySelector(selector) { if (!children.has(selector)) children.set(selector, element()); return children.get(selector); },
   };
@@ -60,11 +60,11 @@ function memoryPhotoDatabase() {
 function app(options = {}) {
   const nodes = new Map();
   const node = (selector) => {
-    if (['#share-app-button', '#share-app-label', '#share-app-status', '#share-app-link'].includes(selector)) {
+    if (selector.startsWith('#photo-style-choice-') || ['#share-app-button', '#share-app-label', '#share-app-status', '#share-app-link'].includes(selector)) {
       if (!nodes.has(selector)) nodes.set(selector, element());
       return nodes.get(selector);
     }
-    if (!['#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#refresh-photo-dialog', '#keep-photo-button', '#clear-photo-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
+    if (!['#photo-style', '#photo-style-button', '#weather-legend', '#save-progress', '#photo-editor', '#photo-edit-trigger', '#photo-frame', '#photo-editor-image', '#photo-zoom', '#photo-zoom-value', '#photo-reset', '#photo-cancel', '#photo-apply', '#save-dialog', '#save-preview', '#share-photo', '#save-help', '#download-photo', '#save-close', '#condition-icon', '#refresh-button', '#refresh-photo-dialog', '#keep-photo-button', '#clear-photo-button', '#save-button', '#image-button', '#image-input', '#card-photo', '.current-card', '#info-button', '#info-dialog', '#info-close', '#location-button', '#location-dialog', '#location-select', '#location-form', '#location-cancel', '#current-city', '#app-notice', '.current-date', '.temperature [data-celsius]', '.condition [data-celsius]', '.condition strong', '.current-footer'].includes(selector)) return null;
     if (!nodes.has(selector)) nodes.set(selector, element());
     return nodes.get(selector);
   };
@@ -82,7 +82,7 @@ function app(options = {}) {
       alert(message) { alerts.push(message); },
     },
     document: { createElement: element, querySelector: node, querySelectorAll: (s) => s === '[data-celsius]' ? [node('.temperature [data-celsius]'), node('.condition [data-celsius]')] : panels },
-    localStorage: { removeItem(k) { if (options.storageBlocked) throw new Error('Storage blocked'); localRecords.delete(k); }, getItem() { if (arguments[0] === "weather-snap-photo-fallback") return localRecords.get(arguments[0]) || null; return arguments[0] === "weather-snap-selection" ? options.selection || null : JSON.stringify(options.saved || null); }, setItem(k, v) {
+    localStorage: { removeItem(k) { if (options.storageBlocked) throw new Error('Storage blocked'); localRecords.delete(k); }, getItem() { if (["weather-snap-photo-fallback", "weather-snap-photo-style"].includes(arguments[0])) return localRecords.get(arguments[0]) || null; return arguments[0] === "weather-snap-selection" ? options.selection || null : JSON.stringify(options.saved || null); }, setItem(k, v) {
       if (options.storageBlocked) throw new Error('Storage blocked'); if (options.localQuota && v.length > options.localQuota) throw Object.assign(new Error('Full'), { name: 'QuotaExceededError' }); localRecords.set(k, v); if (k === "weather-snap-location") saved.push(JSON.parse(v));
     } },
     navigator: { geolocation: { getCurrentPosition(ok, fail) {
@@ -99,6 +99,7 @@ function app(options = {}) {
     },
   });
   vm.runInContext(fs.readFileSync("assets/export-logo.js", "utf8"), context);
+  vm.runInContext(fs.readFileSync("assets/photo-filters.js", "utf8"), context);
   vm.runInContext(`"use strict";\n${source}`, context);
   return { node, panels, requests, saved, alerts, context, get detections() { return detections; } };
 }
@@ -523,7 +524,7 @@ test('export logo is embedded PNG data matching the app icon', async () => {
   assert.deepEqual(png, fs.readFileSync('assets/icons/android-chrome-192x192.png'));
 });
 
-for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed']) {
+for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed', 'black-white', 'brighter', 'sepia', 'vivid']) {
   const withPhoto = orientation !== 'none';
   test(`export preserves embedded photo resolution and crop (${orientation})`, async () => {
     const a = app(); await settle();
@@ -549,7 +550,18 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed'])
         }
       };
     }
+    vm.runInContext(`photoStyle = '${{none: 'dark', landscape: 'original', portrait: 'vintage', square: 'cool', framed: 'warm', 'black-white': 'black-white', brighter: 'brighter', sepia: 'sepia', vivid: 'vivid'}[orientation]}'; weatherCard.dataset.photoStyle = photoStyle;`, a.context);
     if (orientation === 'framed') vm.runInContext('photoFraming = { zoom: 2, x: .25, y: .75 }', a.context);
+    const filtered = ['black-white', 'brighter', 'sepia', 'vivid'].includes(orientation);
+    let filterRendered = false;
+    if (filtered) a.context.window.weatherSnapPhotoFilters.render = (image, style, crop, width, height) => {
+      assert.equal(image.src, photoData);
+      assert.equal(style, orientation);
+      assert.equal(width, 4096); assert.equal(height, 4096);
+      assert.deepEqual(JSON.parse(JSON.stringify(crop)), {x: 0, y: 0, width: 4096, height: 4096});
+      filterRendered = true;
+      return 'data:image/png;base64,filtered';
+    };
     let exportFinished = false;
     a.context.window.html2canvas = async (card, options) => {
       const actions = { replaceChildren(brand) { this.brand = brand; } };
@@ -559,7 +571,7 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed'])
         getBoundingClientRect: () => ({ width: 404, height: 404 }), async decode() {},
       };
       const clone = {
-        style: {}, classList: { add() {} }, querySelectorAll: () => [],
+        style: {}, dataset: {}, classList: { add() {} }, querySelectorAll: () => [],
         querySelector: selector => selector === '.card-actions' ? actions : photo,
       };
       await options.onclone({
@@ -567,8 +579,10 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed'])
         createElement: () => ({ style: {}, children: [], append(...children) { this.children.push(...children); }, async decode() {} }),
       });
       assert.equal(actions.brand.children[0].src, a.context.window.weatherSnapExportLogo);
+      assert.equal(clone.dataset.photoStyle, a.node('.current-card').dataset.photoStyle);
       if (withPhoto) {
-        assert.equal(photo.src, photoData);
+        assert.equal(photo.src, filtered ? 'data:image/png;base64,filtered' : photoData);
+        if (filtered) assert.equal(photo.style.filter, 'none');
         assert.equal(photo.naturalWidth, orientation === 'portrait' ? 2000 : 4000);
         assert.equal(photo.style.width, ['landscape', 'framed'].includes(orientation) ? '808px' : '404px');
         assert.equal(photo.style.height, ['portrait', 'framed'].includes(orientation) ? '808px' : '404px');
@@ -580,6 +594,7 @@ for (const orientation of ['none', 'landscape', 'portrait', 'square', 'framed'])
     };
     await a.node('#save-button').listeners.click();
     assert.equal(exportFinished, true);
+    assert.equal(filterRendered, filtered);
   });
 }
 
@@ -611,6 +626,7 @@ test('background photo is restored after reopening and refresh removes its saved
   assert.equal(b.node('#photo-edit-trigger').hidden, false);
 
   await b.node('#refresh-button').listeners.click();
+  await b.node('#clear-photo-button').listeners.click();
   assert.equal(storage.records.has('selected'), false);
 
   const c = app({ indexedDB: storage.indexedDB }); await settle();
@@ -662,6 +678,7 @@ test('mobile double tap opens framing; dragging clamps the photo to the frame', 
   a.node('#photo-apply').listeners.click();
   assert.equal(a.node('#card-photo').style.objectPosition, '100% 50%');
   await a.node('#refresh-button').listeners.click();
+  await a.node('#clear-photo-button').listeners.click();
   assert.equal(trigger.hidden, true);
   assert.equal(a.node('#card-photo').style.objectPosition, '50% 50%');
 });
@@ -879,3 +896,127 @@ test('full fallback storage stays silent and does not restore an older photo', a
   assert.equal(b.node('#card-photo').hidden, true);
   assert.deepEqual(b.alerts, []);
 });
+
+for (const preset of ['original', 'dark', 'soft', 'warm', 'cool', 'vintage', 'black-white', 'brighter', 'sepia', 'vivid']) {
+  test(`photo style ${preset} previews, applies and persists`, async () => {
+    const localRecords = new Map();
+    const a = app({ localRecords }); await settle(); await loadEditorPhoto(a);
+    assert.equal(a.node('#photo-style-button').disabled, false);
+    a.node('#photo-style-button').listeners.click();
+    assert.equal(a.node('#photo-editor').open, true);
+    a.node(`#photo-style-choice-${preset}`).listeners.click();
+    for (const style of ['original', 'dark', 'soft', 'warm', 'cool', 'vintage', 'black-white', 'brighter', 'sepia', 'vivid']) {
+      assert.equal(a.node(`#photo-style-choice-${style}`).attributes['aria-pressed'], String(style === preset));
+      assert.equal(a.node(`#photo-style-choice-${style}`).querySelector('img').src, 'blob:editor-photo');
+      assert.equal(a.node(`#photo-style-choice-${style}`).querySelector('img').style.filter, a.context.window.weatherSnapPhotoFilters.css(style));
+    }
+    assert.equal(a.node('#photo-frame').dataset.photoStyle, preset);
+    assert.equal(a.node('#photo-editor-image').style.filter, a.context.window.weatherSnapPhotoFilters.css(preset));
+    assert.equal(a.node('.current-card').dataset.photoStyle, 'dark');
+    a.node('#photo-apply').listeners.click();
+    assert.equal(a.node('.current-card').dataset.photoStyle, preset);
+    assert.equal(a.node('#card-photo').style.filter, a.context.window.weatherSnapPhotoFilters.css(preset));
+    assert.equal(localRecords.get('weather-snap-photo-style'), preset);
+    const b = app({ localRecords }); await settle();
+    assert.equal(b.node('.current-card').dataset.photoStyle, preset);
+  });
+}
+test('photo style cancellation and reset leave committed settings intact until Apply', async () => {
+  const localRecords = new Map([['weather-snap-photo-style', 'warm']]);
+  const a = app({ localRecords }); await settle(); await loadEditorPhoto(a);
+  a.node('#photo-style-button').listeners.click();
+  a.node('#photo-style-choice-original').listeners.click();
+  a.node('#photo-cancel').listeners.click();
+  assert.equal(a.node('.current-card').dataset.photoStyle, 'warm');
+  a.node('#photo-style-button').listeners.click();
+  assert.equal(a.node('#photo-style-choice-warm').attributes['aria-pressed'], 'true');
+  a.node('#photo-reset').listeners.click();
+  assert.equal(a.node('#photo-frame').dataset.photoStyle, 'dark');
+  assert.equal(localRecords.get('weather-snap-photo-style'), 'warm');
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('.current-card').dataset.photoStyle, 'dark');
+});
+test('unknown stored photo styles fall back; blocked storage still allows Apply', async () => {
+  const a = app({ storageBlocked: true, localRecords: new Map([['weather-snap-photo-style', 'invalid']]) });
+  await settle(); await loadEditorPhoto(a);
+  assert.equal(a.node('.current-card').dataset.photoStyle, 'dark');
+  a.node('#photo-style-button').listeners.click();
+  a.node('#photo-style-choice-original').listeners.click();
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('.current-card').dataset.photoStyle, 'original');
+});
+
+async function pinchEditor() {
+  const a = app(); await settle(); await loadEditorPhoto(a);
+  a.node('#photo-style-button').listeners.click();
+  const frame = a.node('#photo-frame');
+  frame.setPointerCapture = () => {};
+  const point = (type, id, x, y = 202) => frame.listeners[type]({ button: 0, pointerType: 'touch', pointerId: id, clientX: x, clientY: y });
+  const framing = () => JSON.parse(vm.runInContext('JSON.stringify(draftFraming)', a.context));
+  return { a, frame, point, framing };
+}
+test('pinch zoom anchors between the fingers and synchronizes slider without committing until Apply', async () => {
+  const { a, point, framing } = await pinchEditor();
+  point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+  point('pointermove', 1, 52); point('pointermove', 2, 352);
+  const result = framing();
+  assert.ok(Math.abs(result.zoom - 3) < 1e-10);
+  assert.ok(Math.abs(result.x - .5) < 1e-10);
+  assert.ok(Math.abs(result.y - .5) < 1e-10);
+  assert.equal(Number(a.node('#photo-zoom').value), 3);
+  assert.equal(a.node('#photo-zoom-value').textContent, '300%');
+  assert.equal(a.node('#card-photo').style.transform, 'scale(1)');
+  a.node('#photo-apply').listeners.click();
+  assert.equal(a.node('#card-photo').style.transform, 'scale(3)');
+});
+test('pinch respects zoom limits and immediately responds when direction reverses', async () => {
+  const { point, framing } = await pinchEditor();
+  point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+  point('pointermove', 2, 2000); assert.equal(framing().zoom, 4);
+  point('pointermove', 2, 1800); assert.ok(framing().zoom < 4);
+  point('pointermove', 2, 160); assert.equal(framing().zoom, 1);
+  for (const value of Object.values(framing())) assert.ok(Number.isFinite(value));
+});
+test('pinch can transition to one-finger dragging without a jump and ignores a third finger', async () => {
+  const { point, framing } = await pinchEditor();
+  point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+  point('pointermove', 2, 352);
+  const before = framing();
+  point('pointerdown', 3, 400); point('pointermove', 3, 800); point('pointerup', 3, 800);
+  assert.deepEqual(framing(), before);
+  point('pointerup', 2, 352); point('pointermove', 1, 152);
+  assert.deepEqual(framing(), before);
+  point('pointermove', 1, 172);
+  assert.equal(framing().zoom, before.zoom);
+  assert.ok(framing().x < before.x);
+});
+test('Cancel, Reset, and slider changes clear pinch state; coincident fingers remain safe', async () => {
+  const { a, point, framing } = await pinchEditor();
+  point('pointerdown', 1, 152); point('pointerdown', 2, 152);
+  point('pointermove', 2, 152);
+  assert.equal(framing().zoom, 1);
+  point('pointermove', 2, 252); point('pointermove', 2, 352);
+  a.node('#photo-cancel').listeners.click();
+  a.node('#photo-style-button').listeners.click();
+  point('pointermove', 2, 1000);
+  assert.equal(framing().zoom, 1);
+  point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+  point('pointermove', 2, 352);
+  a.node('#photo-reset').listeners.click();
+  point('pointermove', 2, 1000); assert.equal(framing().zoom, 1);
+  point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+  a.node('#photo-zoom').value = '1.5'; a.node('#photo-zoom').listeners.input();
+  point('pointermove', 2, 1000); assert.equal(framing().zoom, 1.5);
+});
+for (const ending of ['pointercancel', 'lostpointercapture']) {
+  test(`${ending} removes stale touch pointers`, async () => {
+    const { point, framing } = await pinchEditor();
+    point('pointerdown', 1, 152); point('pointerdown', 2, 252);
+    point(ending, 2, 252);
+    const before = framing(); point('pointermove', 2, 1000);
+    assert.deepEqual(framing(), before);
+    point('pointermove', 1, 172);
+    assert.equal(framing().zoom, 1);
+    assert.ok(framing().x < before.x);
+  });
+}

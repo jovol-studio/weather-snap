@@ -221,6 +221,7 @@ function displayPhoto(file, url, preview) {
   const previousUrl = photoUrl;
   cardPhoto.src = url;
   cardPhoto.hidden = false;
+  cardPhoto.style.filter = window.weatherSnapPhotoFilters.css(photoStyle);
   weatherCard.classList.add("has-photo");
   photoUrl = url;
   photoFile = file;
@@ -228,6 +229,7 @@ function displayPhoto(file, url, preview) {
   photoFraming = { zoom: 1, x: .5, y: .5 };
   applyPhotoFraming(cardPhoto, photoFraming);
   photoEditTrigger.hidden = false;
+  photoStyleButton.disabled = false;
   if (previousUrl && previousUrl !== url) URL.revokeObjectURL(previousUrl);
 }
 
@@ -259,10 +261,22 @@ const photoFrame = document.querySelector("#photo-frame");
 const photoEditorImage = document.querySelector("#photo-editor-image");
 const photoZoom = document.querySelector("#photo-zoom");
 const photoZoomValue = document.querySelector("#photo-zoom-value");
+const photoStyleButton = document.querySelector("#photo-style-button");
+const PHOTO_STYLE_KEY = "weather-snap-photo-style";
+const PHOTO_STYLES = ["original", "dark", "soft", "warm", "cool", "vintage", "black-white", "brighter", "sepia", "vivid"];
+const photoStyleChoices = PHOTO_STYLES.map(style => ({
+  style, button: document.querySelector(`#photo-style-choice-${style}`),
+}));
+const validPhotoStyle = value => PHOTO_STYLES.includes(value) ? value : "dark";
+let photoStyle = "dark";
+try { photoStyle = validPhotoStyle(localStorage.getItem(PHOTO_STYLE_KEY)); } catch { /* Storage is optional. */ }
+let draftPhotoStyle = photoStyle;
+weatherCard.dataset.photoStyle = photoStyle;
 let photoFraming = { zoom: 1, x: .5, y: .5 };
 let draftFraming = { ...photoFraming };
 let photoDimensions = { width: 1, height: 1 };
-let photoDrag = null;
+const photoPointers = new Map();
+let photoPinch = null;
 let lastPhotoTap = null;
 
 function applyPhotoFraming(image, framing) {
@@ -273,6 +287,12 @@ function applyPhotoFraming(image, framing) {
 }
 
 function renderPhotoDraft() {
+  for (const { style, button } of photoStyleChoices) {
+    button.setAttribute("aria-pressed", String(style === draftPhotoStyle));
+    applyPhotoFraming(button.querySelector("img"), draftFraming);
+  }
+  photoFrame.dataset.photoStyle = draftPhotoStyle;
+  photoEditorImage.style.filter = window.weatherSnapPhotoFilters.css(draftPhotoStyle);
   applyPhotoFraming(photoEditorImage, draftFraming);
   photoZoom.value = String(draftFraming.zoom);
   photoZoomValue.textContent = `${Math.round(draftFraming.zoom * 100)}%`;
@@ -281,11 +301,24 @@ function renderPhotoDraft() {
 function openPhotoEditor() {
   if (!photoUrl || savingCard || photoEditor.open) return;
   draftFraming = { ...photoFraming };
+  draftPhotoStyle = photoStyle;
   photoEditorImage.src = photoUrl;
+  for (const { style, button } of photoStyleChoices) {
+    const thumbnail = button.querySelector("img");
+    thumbnail.src = photoUrl;
+    thumbnail.style.filter = window.weatherSnapPhotoFilters.css(style);
+  }
   renderPhotoDraft();
   photoEditor.showModal();
 }
 
+photoStyleButton.addEventListener("click", openPhotoEditor);
+for (const { style, button } of photoStyleChoices) {
+  button.addEventListener("click", () => {
+    draftPhotoStyle = style;
+    renderPhotoDraft();
+  });
+}
 photoEditTrigger.addEventListener("dblclick", openPhotoEditor);
 photoEditTrigger.addEventListener("click", event => {
   if (event.detail === 0 || event.detail >= 2) openPhotoEditor();
@@ -302,54 +335,110 @@ photoEditTrigger.addEventListener("pointerup", event => {
 photoEditTrigger.addEventListener("pointercancel", () => { lastPhotoTap = null; });
 
 photoZoom.addEventListener("input", () => {
+  clearPhotoGesture();
   draftFraming.zoom = Math.max(1, Math.min(4, Number(photoZoom.value)));
   renderPhotoDraft();
 });
+function photoFrameGeometry() {
+  const box = photoFrame.getBoundingClientRect();
+  const scale = Math.max(box.width / photoDimensions.width, box.height / photoDimensions.height);
+  return { left: box.left || 0, top: box.top || 0, width: box.width, height: box.height,
+    imageWidth: photoDimensions.width * scale, imageHeight: photoDimensions.height * scale };
+}
+function beginPhotoPinch() {
+  photoPinch = null;
+  if (photoPointers.size !== 2) return;
+  const [first, second] = [...photoPointers.values()];
+  const distance = Math.hypot(second.x - first.x, second.y - first.y);
+  if (distance < 2) return;
+  const box = photoFrameGeometry();
+  const width = box.imageWidth * draftFraming.zoom;
+  const height = box.imageHeight * draftFraming.zoom;
+  const x = (first.x + second.x) / 2 - box.left;
+  const y = (first.y + second.y) / 2 - box.top;
+  photoPinch = { distance, zoom: draftFraming.zoom,
+    anchorX: (x + (width - box.width) * draftFraming.x) / width,
+    anchorY: (y + (height - box.height) * draftFraming.y) / height };
+}
+function clearPhotoGesture() {
+  const ids = [...photoPointers.keys()];
+  photoPointers.clear();
+  photoPinch = null;
+  for (const id of ids) {
+    if (photoFrame.hasPointerCapture?.(id)) photoFrame.releasePointerCapture(id);
+  }
+}
 photoFrame.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || photoDrag) return;
-  photoDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  if (event.button !== 0 || photoPointers.size >= 2) return;
+  photoPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   photoFrame.setPointerCapture(event.pointerId);
+  beginPhotoPinch();
 });
 photoFrame.addEventListener("pointermove", event => {
-  if (!photoDrag || photoDrag.id !== event.pointerId) return;
-  const box = photoFrame.getBoundingClientRect();
-  const scale = Math.max(box.width / photoDimensions.width, box.height / photoDimensions.height) * draftFraming.zoom;
-  const overflowX = photoDimensions.width * scale - box.width;
-  const overflowY = photoDimensions.height * scale - box.height;
+  const previous = photoPointers.get(event.pointerId);
+  if (!previous) return;
+  const current = { x: event.clientX, y: event.clientY };
+  photoPointers.set(event.pointerId, current);
+  const box = photoFrameGeometry();
   const clamp = value => Math.max(0, Math.min(1, value));
-  if (overflowX > 0) draftFraming.x = clamp(draftFraming.x - (event.clientX - photoDrag.x) / overflowX);
-  if (overflowY > 0) draftFraming.y = clamp(draftFraming.y - (event.clientY - photoDrag.y) / overflowY);
-  photoDrag.x = event.clientX;
-  photoDrag.y = event.clientY;
+  if (photoPointers.size === 2) {
+    const [first, second] = [...photoPointers.values()];
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    if (!photoPinch || distance < 2) { beginPhotoPinch(); return; }
+    draftFraming.zoom = Math.max(1, Math.min(4, photoPinch.zoom * distance / photoPinch.distance));
+    const width = box.imageWidth * draftFraming.zoom;
+    const height = box.imageHeight * draftFraming.zoom;
+    const x = (first.x + second.x) / 2 - box.left;
+    const y = (first.y + second.y) / 2 - box.top;
+    // Keep the image point between the fingers fixed while zooming and panning.
+    draftFraming.x = width > box.width ? clamp((photoPinch.anchorX * width - x) / (width - box.width)) : .5;
+    draftFraming.y = height > box.height ? clamp((photoPinch.anchorY * height - y) / (height - box.height)) : .5;
+    // Rebase at limits so reversing a pinch responds immediately.
+    beginPhotoPinch();
+  } else {
+    const overflowX = box.imageWidth * draftFraming.zoom - box.width;
+    const overflowY = box.imageHeight * draftFraming.zoom - box.height;
+    if (overflowX > 0) draftFraming.x = clamp(draftFraming.x - (current.x - previous.x) / overflowX);
+    if (overflowY > 0) draftFraming.y = clamp(draftFraming.y - (current.y - previous.y) / overflowY);
+  }
   renderPhotoDraft();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
   photoFrame.addEventListener(type, event => {
-    if (photoDrag?.id === event.pointerId) photoDrag = null;
+    if (!photoPointers.delete(event.pointerId)) return;
+    beginPhotoPinch();
   });
 }
 photoFrame.addEventListener("keydown", event => {
   const movement = { ArrowLeft: [.05, 0], ArrowRight: [-.05, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[event.key];
   if (!movement) return;
+  clearPhotoGesture();
   event.preventDefault();
   draftFraming.x = Math.max(0, Math.min(1, draftFraming.x + movement[0]));
   draftFraming.y = Math.max(0, Math.min(1, draftFraming.y + movement[1]));
   renderPhotoDraft();
 });
 document.querySelector("#photo-reset").addEventListener("click", () => {
+  clearPhotoGesture();
+  draftPhotoStyle = "dark";
   draftFraming = { zoom: 1, x: .5, y: .5 };
   renderPhotoDraft();
 });
 document.querySelector("#photo-cancel").addEventListener("click", () => photoEditor.close());
 document.querySelector("#photo-apply").addEventListener("click", () => {
   photoFraming = { ...draftFraming };
+  photoStyle = draftPhotoStyle;
+  weatherCard.dataset.photoStyle = photoStyle;
+  cardPhoto.style.filter = window.weatherSnapPhotoFilters.css(photoStyle);
+  try { localStorage.setItem(PHOTO_STYLE_KEY, photoStyle); } catch { /* Storage is optional. */ }
   applyPhotoFraming(cardPhoto, photoFraming);
   photoEditor.close();
 });
 photoEditor.addEventListener("close", () => {
-  photoDrag = null;
+  clearPhotoGesture();
   lastPhotoTap = null;
   photoEditorImage.removeAttribute("src");
+  for (const { button } of photoStyleChoices) button.querySelector("img").removeAttribute("src");
   photoEditTrigger.focus();
 });
 
@@ -403,6 +492,7 @@ async function refreshWeather(clearPhoto) {
   if (clearPhoto) {
     cardPhoto.hidden = true;
     photoEditTrigger.hidden = true;
+    photoStyleButton.disabled = true;
     photoFraming = { zoom: 1, x: .5, y: .5 };
     applyPhotoFraming(cardPhoto, photoFraming);
     cardPhoto.removeAttribute("src");
@@ -593,6 +683,7 @@ saveButton.addEventListener("click", async () => {
         card.style.boxShadow = "none";
         card.style.borderRadius = "0";
         card.classList.add("export-card");
+        card.dataset.photoStyle = photoStyle;
         const actions = card.querySelector(".card-actions");
         const brand = clonedDocument.createElement("div");
         brand.className = "export-brand";
@@ -621,7 +712,21 @@ saveButton.addEventListener("click", async () => {
           const coverScale = Math.max(box.width / photo.naturalWidth, box.height / photo.naturalHeight) * photoFraming.zoom;
           const width = photo.naturalWidth * coverScale;
           const height = photo.naturalHeight * coverScale;
-          Object.assign(photo.style, {
+          // html2canvas does not render CSS image filters. Bake only the cropped
+          // photo into export pixels, keeping weather text, icons and logo untouched.
+          if (window.weatherSnapPhotoFilters.has(photoStyle)) {
+            const outputScale = exportWidth / box.width;
+            photo.src = window.weatherSnapPhotoFilters.render(photo, photoStyle, {
+              x: (box.width - width) * photoFraming.x * outputScale,
+              y: (box.height - height) * photoFraming.y * outputScale,
+              width: width * outputScale, height: height * outputScale,
+            }, exportWidth, Math.round(box.height * outputScale));
+            await photo.decode();
+            Object.assign(photo.style, {
+              filter: "none", width: `${box.width}px`, height: `${box.height}px`,
+              left: "0px", top: "0px", right: "auto", bottom: "auto", maxWidth: "none", objectFit: "fill",
+            });
+          } else Object.assign(photo.style, {
             width: `${width}px`, height: `${height}px`,
             left: `${(box.width - width) * photoFraming.x}px`, top: `${(box.height - height) * photoFraming.y}px`,
             right: "auto", bottom: "auto", maxWidth: "none", objectFit: "fill",

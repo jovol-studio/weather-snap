@@ -183,7 +183,20 @@ button, select { font: inherit; }
 .notice { padding-right: 50px; }
 .current-heading > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
-.current-card.has-photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)); pointer-events: none; z-index: 1; }
+.current-card.has-photo::before, #photo-frame::after, .photo-style-preview::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--photo-overlay, linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)));
+  pointer-events: none; z-index: 1;
+}
+/* Use the same overlay in the card, framing preview, and html2canvas export. */
+[data-photo-style="black-white"], [data-photo-style="brighter"],
+[data-photo-style="sepia"], [data-photo-style="vivid"],
+[data-photo-style="original"] { --photo-overlay: transparent; }
+[data-photo-style="dark"] { --photo-overlay: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .08) 35%, rgba(0, 0, 0, .08) 55%, rgba(0, 0, 0, .7)); }
+[data-photo-style="soft"] { --photo-overlay: linear-gradient(to bottom, rgba(0, 0, 0, .25), rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .35)); }
+[data-photo-style="warm"] { --photo-overlay: linear-gradient(135deg, rgba(255, 178, 76, .22), rgba(246, 125, 94, .08) 50%, rgba(73, 35, 26, .3)); }
+[data-photo-style="cool"] { --photo-overlay: linear-gradient(135deg, rgba(87, 179, 225, .2), rgba(97, 129, 195, .08) 50%, rgba(23, 44, 78, .32)); }
+[data-photo-style="vintage"] { --photo-overlay: linear-gradient(to bottom, rgba(111, 75, 40, .18), rgba(244, 219, 168, .25) 45%, rgba(79, 54, 43, .32)); }
 .has-photo .current-date, .has-photo .condition div span { color: rgba(255, 255, 255, .95); }
 /* A tight dark edge plus a soft halo keeps white text clear over photos. */
 .has-photo { --photo-text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 4px rgba(0, 0, 0, .75), 0 2px 8px rgba(0, 0, 0, .5); }
@@ -355,3 +368,25 @@ button, select { font: inherit; }
 .location-map-frame { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #e5edf1; }
 #location-map { display: block; width: 100%; height: 100%; border: 0; }
 .map-attribution { margin: 8px 0 0; font-size: 10px; color: #526477; }
+
+#photo-style-help { margin: 8px 0 0; color: #526477; font-size: 12px; line-height: 1.5; }
+#photo-editor { max-height: calc(100dvh - 36px); overflow-y: auto; }
+
+#photo-editor { width: min(560px, calc(100% - 28px)); }
+#photo-frame { max-width: 320px; margin-inline: auto; }
+.photo-style-picker { min-width: 0; padding: 0; margin: 18px 0 0; border: 0; }
+.photo-style-picker legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.photo-style-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.photo-style-choice { min-width: 0; padding: 4px; border: 1px solid #dce5ec; border-radius: 9px; color: #526477; background: #fff; cursor: pointer; font: inherit; }
+.photo-style-choice:hover { background: #f0f7fc; border-color: #7ea8c7; }
+.photo-style-choice[aria-pressed="true"] { border-color: #217dbd; background: #e8f3fc; box-shadow: 0 0 0 1px #217dbd; color: #176da8; }
+.photo-style-choice:focus-visible { outline: 2px solid #217dbd; outline-offset: 3px; }
+.photo-style-preview { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 5px; background: #edf2f7; pointer-events: none; }
+.photo-style-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-style-name { display: flex; align-items: center; justify-content: center; min-height: 32px; margin-top: 4px; font-size: 11px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  #photo-editor { padding: 18px; }
+  .photo-style-grid { gap: 5px; }
+  .photo-style-choice { padding: 3px; }
+  .photo-style-name { font-size: 10px; }
+}

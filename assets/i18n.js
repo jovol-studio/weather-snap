@@ -2,6 +2,11 @@ const LANGUAGE_KEY = "weather-snap-language";
 let language = "en";
 try { if (localStorage.getItem(LANGUAGE_KEY) === "zh-Hant") language = "zh-Hant"; } catch { /* Storage is optional. */ }
 const TRADITIONAL_CHINESE = {
+  "Black & White": "黑白", "Brighter": "明亮", "Sepia": "懷舊棕褐", "Vivid": "鮮明",
+  "Choose photo style": "選擇相片風格", "Photo style": "相片風格",
+  "Original": "原圖", "Dark gradient": "深色漸層", "Soft gradient": "柔和漸層",
+  "Warm glow": "暖色光暈", "Cool tint": "冷色調", "Vintage wash": "復古色調",
+  "Preview a style, then Apply. Your choice is also used in saved photos. Original keeps the photo free of overlays.": "預覽風格後按「套用」，儲存的相片亦會使用此風格。「原圖」不會加入覆蓋效果。",
   "Share this app": "分享此應用程式",
   "Link Copied": "已複製連結",
   "Please copy the link below.": "請複製下方連結。",
@@ -81,7 +86,7 @@ const TRADITIONAL_CHINESE = {
   "Download PNG": "下載 PNG",
   "Save photo": "儲存相片",
   "Adjust your photo": "調整相片",
-  "Drag to move the photo. Use the slider to zoom in or out. Zoom out to 100% to fill the frame.": "拖曳可移動相片，使用滑桿可放大或縮小。縮小至 100% 時，相片會填滿畫面。",
+  "Drag to move the photo. Pinch with two fingers or use the slider to zoom. Zoom out to 100% to fill the frame.": "拖曳可移動相片，以雙指縮放或使用滑桿調整大小。縮小至 100% 時，相片會填滿畫面。",
   "Photo framing preview": "相片構圖預覽",
   "Background photo framing preview": "背景相片構圖預覽",
   "Zoom": "縮放",
